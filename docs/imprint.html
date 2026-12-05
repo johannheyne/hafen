@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-theme-pref="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal Notice — Hafen</title>
+<meta name="description" content="Legal notice (Impressum) for the Hafen website pursuant to § 5 DDG.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b141c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="img/favicon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<script>
+/* Resolve the theme before first paint (no flash). Pref: auto | light | dark.
+   ?theme=dark|light|auto overrides for this visit (handy for screenshots). */
+(function () {
+  var d = document.documentElement, p = null, q = null;
+  try { q = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+  if (q && /^(auto|light|dark)$/.test(q)) { p = q; d.setAttribute('data-theme-query', ''); }
+  else { try { p = localStorage.getItem('hafen-theme'); } catch (e) {} }
+  if (!/^(light|dark)$/.test(p || '')) p = 'auto';
+  var dark = p === 'dark' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  d.setAttribute('data-theme-pref', p);
+  d.setAttribute('data-theme', dark ? 'dark' : 'light');
+  d.classList.add('js');
+  try { if (new URLSearchParams(location.search).has('static')) d.classList.add('static'); } catch (e) {}
+})();
+</script>
+<link rel="preload" href="fonts/unna-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=22">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Hafen, home">
+      <img src="img/favicon-64.png" width="32" height="32" alt="">
+      <span class="brand-word">Hafen</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <ol>
+        <li><a href="index.html#stack"><span class="nav-n">01</span>Stack</a></li>
+        <li><a href="index.html#flow"><span class="nav-n">02</span>Flow</a></li>
+        <li><a href="index.html#https"><span class="nav-n">03</span>HTTPS</a></li>
+        <li><a href="index.html#hood"><span class="nav-n">04</span>Hood</a></li>
+        <li><a href="index.html#independent"><span class="nav-n">05</span>Independent</a></li>
+        <li><a href="index.html#features"><span class="nav-n">06</span>Features</a></li>
+        <li><a href="index.html#ports"><span class="nav-n">07</span>Ports</a></li>
+        <li><a href="index.html#start"><span class="nav-n">08</span>Start</a></li>
+      </ol>
+    </nav>
+    <div class="header-tools">
+      <div class="theme-toggle" role="radiogroup" aria-label="Colour theme">
+        <button type="button" role="radio" data-set-theme="auto" aria-checked="true" title="Follow system setting"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" class="fill"/></svg><span class="tt-label">Auto</span></button>
+        <button type="button" role="radio" data-set-theme="light" aria-checked="false" title="Light"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M3.4 12.6l1.25-1.25M11.35 4.65l1.25-1.25"/></svg><span class="tt-label">Light</span></button>
+        <button type="button" role="radio" data-set-theme="dark" aria-checked="false" title="Dark"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 9.9A5.5 5.5 0 0 1 6.1 2.75a5.5 5.5 0 1 0 7.15 7.15z"/></svg><span class="tt-label">Dark</span></button>
+      </div>
+      <a class="btn btn-small" href="index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="legal">
+    <div class="wrap">
+      <h1 class="h2">Legal Notice</h1>
+      <p class="legal-meta mono">Imprint</p>
+
+      <h2>Information pursuant to § 5 DDG (German Digital Services Act)</h2>
+      <p>Johann Heyne<br>Döbelner Straße 124<br>01129 Dresden<br>Germany</p>
+
+      <h2>Contact</h2>
+      <p>E-mail: <a href="mailto:mail@johannheyne.de">mail@johannheyne.de</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner mono">
+    <p><b>Hafen</b> — local PHP &amp; MySQL development for macOS. Released under the MIT License.</p>
+    <ul class="footer-links">
+      <li><a href="index.html#stack">Stack</a></li>
+      <li><a href="index.html#hood">Under the hood</a></li>
+      <li><a href="index.html#ports">Ports</a></li>
+      <li><a href="imprint.html">Imprint</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="index.html">← Home</a></li>
+    </ul>
+    <p class="footer-note">Caddy, PHP, MySQL, MariaDB, Apache, Adminer, Mailpit, Xdebug and Homebrew are projects of their respective owners. This page loads no fonts, scripts or trackers from elsewhere — its typefaces, Unna and Inter (SIL Open Font License), are served from this site.</p>
+  </div>
+</footer>
+
+<script src="js/main.js?v=4" defer></script>
+</body>
+</html>

@@ -219,4 +219,120 @@
       fitTimer = requestAnimationFrame(fitTitle);
     });
   }
+
+  /* ---------- Screenshot zoom (FLIP: grows from the thumbnail) ---------- */
+  var frames = document.querySelectorAll('.shot-frame');
+  var zoomReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var zoom = null; /* { el, pic, frame, closing } */
+
+  function shownImg(frame) {
+    var shot = frame.closest('.shot');
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (shot.classList.contains(dark ? 'no-dark' : 'no-light')) return null;
+    return frame.querySelector(dark ? '.shot-dark' : '.shot-light');
+  }
+
+  function fitRect(ratio, img) {
+    var m = Math.max(16, Math.min(window.innerWidth, window.innerHeight) * 0.04);
+    var w = Math.min(window.innerWidth - 2 * m, (window.innerHeight - 2 * m) * ratio);
+    if (img.naturalWidth) w = Math.min(w, img.naturalWidth);
+    var h = w / ratio;
+    return { left: (window.innerWidth - w) / 2, top: (window.innerHeight - h) / 2, width: w, height: h };
+  }
+
+  function flipFrom(src, dst) {
+    var s = src.width / dst.width;
+    return {
+      transform: 'translate(' + (src.left - dst.left) + 'px,' + (src.top - dst.top) + 'px) scale(' + s + ')',
+      radius: (10 / s) + 'px'
+    };
+  }
+
+  function openZoom(frame) {
+    if (zoom) return;
+    var img = shownImg(frame);
+    if (!img) return;
+    var src = frame.getBoundingClientRect();
+    var dst = fitRect(src.width / src.height, img);
+    var start = flipFrom(src, dst);
+
+    var el = document.createElement('div');
+    el.className = 'zoom';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', img.alt || 'Screenshot');
+    el.tabIndex = -1;
+    var pic = document.createElement('img');
+    pic.className = 'zoom-img';
+    pic.src = img.currentSrc || img.src;
+    pic.alt = img.alt;
+    pic.style.left = dst.left + 'px';
+    pic.style.top = dst.top + 'px';
+    pic.style.width = dst.width + 'px';
+    pic.style.height = dst.height + 'px';
+    pic.style.transform = start.transform;
+    pic.style.borderRadius = start.radius;
+    el.appendChild(pic);
+    document.body.appendChild(el);
+
+    frame.classList.add('is-zoomed');
+    zoom = { el: el, pic: pic, frame: frame, closing: false };
+    el.getBoundingClientRect(); /* commit the start state */
+    el.classList.add('is-open');
+    pic.style.transform = '';
+    pic.style.borderRadius = '10px';
+    el.focus({ preventScroll: true });
+
+    el.addEventListener('click', closeZoom);
+    window.addEventListener('keydown', onZoomKey, true);
+    window.addEventListener('scroll', closeZoom, { passive: true });
+    window.addEventListener('resize', closeZoom);
+  }
+
+  function closeZoom() {
+    if (!zoom || zoom.closing) return;
+    var z = zoom;
+    z.closing = true;
+    window.removeEventListener('keydown', onZoomKey, true);
+    window.removeEventListener('scroll', closeZoom);
+    window.removeEventListener('resize', closeZoom);
+
+    var dst = z.pic.getBoundingClientRect();
+    var end = flipFrom(z.frame.getBoundingClientRect(), dst);
+    z.el.classList.remove('is-open');
+    z.pic.style.transform = end.transform;
+    z.pic.style.borderRadius = end.radius;
+
+    var done = function () {
+      if (!z.el.parentNode) return;
+      z.el.parentNode.removeChild(z.el);
+      z.frame.classList.remove('is-zoomed');
+      if (zoom === z) zoom = null;
+    };
+    if (zoomReduce && zoomReduce.matches) { done(); }
+    else {
+      z.pic.addEventListener('transitionend', function (e) { if (e.propertyName === 'transform') done(); });
+      setTimeout(done, 600);
+    }
+    z.frame.focus({ preventScroll: true });
+  }
+
+  function onZoomKey(e) {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') {
+      e.preventDefault();
+      closeZoom();
+    }
+  }
+
+  for (var f = 0; f < frames.length; f++) {
+    (function (frame) {
+      frame.tabIndex = 0;
+      frame.setAttribute('role', 'button');
+      frame.setAttribute('aria-label', 'Enlarge screenshot');
+      frame.addEventListener('click', function () { openZoom(frame); });
+      frame.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoom(frame); }
+      });
+    })(frames[f]);
+  }
 })();

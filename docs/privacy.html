@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-theme-pref="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — Hafen</title>
+<meta name="description" content="Privacy policy for the Hafen website.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b141c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="img/favicon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<script>
+/* Resolve the theme before first paint (no flash). Pref: auto | light | dark.
+   ?theme=dark|light|auto overrides for this visit (handy for screenshots). */
+(function () {
+  var d = document.documentElement, p = null, q = null;
+  try { q = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+  if (q && /^(auto|light|dark)$/.test(q)) { p = q; d.setAttribute('data-theme-query', ''); }
+  else { try { p = localStorage.getItem('hafen-theme'); } catch (e) {} }
+  if (!/^(light|dark)$/.test(p || '')) p = 'auto';
+  var dark = p === 'dark' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  d.setAttribute('data-theme-pref', p);
+  d.setAttribute('data-theme', dark ? 'dark' : 'light');
+  d.classList.add('js');
+  try { if (new URLSearchParams(location.search).has('static')) d.classList.add('static'); } catch (e) {}
+})();
+</script>
+<link rel="preload" href="fonts/unna-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=22">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Hafen, home">
+      <img src="img/favicon-64.png" width="32" height="32" alt="">
+      <span class="brand-word">Hafen</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <ol>
+        <li><a href="index.html#stack"><span class="nav-n">01</span>Stack</a></li>
+        <li><a href="index.html#flow"><span class="nav-n">02</span>Flow</a></li>
+        <li><a href="index.html#https"><span class="nav-n">03</span>HTTPS</a></li>
+        <li><a href="index.html#hood"><span class="nav-n">04</span>Hood</a></li>
+        <li><a href="index.html#independent"><span class="nav-n">05</span>Independent</a></li>
+        <li><a href="index.html#features"><span class="nav-n">06</span>Features</a></li>
+        <li><a href="index.html#ports"><span class="nav-n">07</span>Ports</a></li>
+        <li><a href="index.html#start"><span class="nav-n">08</span>Start</a></li>
+      </ol>
+    </nav>
+    <div class="header-tools">
+      <div class="theme-toggle" role="radiogroup" aria-label="Colour theme">
+        <button type="button" role="radio" data-set-theme="auto" aria-checked="true" title="Follow system setting"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" class="fill"/></svg><span class="tt-label">Auto</span></button>
+        <button type="button" role="radio" data-set-theme="light" aria-checked="false" title="Light"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M3.4 12.6l1.25-1.25M11.35 4.65l1.25-1.25"/></svg><span class="tt-label">Light</span></button>
+        <button type="button" role="radio" data-set-theme="dark" aria-checked="false" title="Dark"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 9.9A5.5 5.5 0 0 1 6.1 2.75a5.5 5.5 0 1 0 7.15 7.15z"/></svg><span class="tt-label">Dark</span></button>
+      </div>
+      <a class="btn btn-small" href="index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="legal">
+    <div class="wrap">
+      <h1 class="h2">Privacy Policy</h1>
+      <p class="legal-meta mono">Last updated: December 2026</p>
+
+      <h2>1. Controller</h2>
+      <p>The controller within the meaning of the General Data Protection Regulation (GDPR) is:</p>
+      <p>Johann Heyne<br>Döbelner Straße 124<br>01129 Dresden<br>Germany<br>E-mail: <a href="mailto:mail@johannheyne.de">mail@johannheyne.de</a></p>
+
+      <h2>2. Hosting on GitHub Pages</h2>
+      <p>This website is hosted by GitHub Pages, a service of GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA. When you visit the site, GitHub processes server log data, including your IP address, the requested page, date and time, and browser information, in order to deliver the site and keep it secure.</p>
+      <p>The legal basis is Art. 6(1)(f) GDPR (legitimate interest in a secure, reliable presentation of this website).</p>
+      <p>Data may be transferred to the USA. GitHub is certified under the EU-U.S. Data Privacy Framework. For details see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.</p>
+
+      <h2>3. No cookies, no tracking</h2>
+      <p>This website does not set cookies, does not use analytics or tracking tools, and does not load fonts, scripts or other resources from third-party servers.</p>
+
+      <h2>4. Theme preference (local storage)</h2>
+      <p>If you choose a colour theme (Auto, Light or Dark), your choice is saved in your browser’s local storage. It stays on your device, is never transmitted to me or to anyone else, and can be deleted at any time in your browser settings or by choosing “Auto”. Storing this setting is strictly necessary to provide the function you requested (§ 25(2) no. 2 TDDDG), so no consent is required.</p>
+
+      <h2>5. Downloads and external links</h2>
+      <p>Downloads and the source code are provided via GitHub (github.com). If you follow a link there, GitHub’s own privacy policy applies.</p>
+
+      <h2>6. Contact by e-mail</h2>
+      <p>If you contact me by e-mail, I process your message and e-mail address only to handle your request. The legal basis is Art. 6(1)(f) GDPR. I delete the data once it is no longer needed, unless statutory retention duties apply.</p>
+
+      <h2>7. The Hafen app</h2>
+      <p>The Hafen app does not include analytics or tracking and sends no usage data to me. It connects to the internet only to download components you choose to install or update, for example from Homebrew (brew.sh), cdn.mysql.com, wordpress.org and GitHub. As with any download, your IP address is transmitted to these providers; their own privacy policies apply.</p>
+
+      <h2>8. Your rights</h2>
+      <p>Under the GDPR you have the right to:</p>
+      <ul>
+        <li>access to your personal data (Art. 15),</li>
+        <li>rectification of inaccurate data (Art. 16),</li>
+        <li>erasure (Art. 17),</li>
+        <li>restriction of processing (Art. 18),</li>
+        <li>data portability (Art. 20), and</li>
+        <li>object to processing based on legitimate interests (Art. 21).</li>
+      </ul>
+      <p>To exercise these rights, contact me at <a href="mailto:mail@johannheyne.de">mail@johannheyne.de</a>. You also have the right to lodge a complaint with a data protection supervisory authority, for example the Saxon Data Protection and Transparency Commissioner (Sächsische Datenschutz- und Transparenzbeauftragte), <a href="https://www.datenschutz.sachsen.de" rel="noopener">www.datenschutz.sachsen.de</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner mono">
+    <p><b>Hafen</b> — local PHP &amp; MySQL development for macOS. Released under the MIT License.</p>
+    <ul class="footer-links">
+      <li><a href="index.html#stack">Stack</a></li>
+      <li><a href="index.html#hood">Under the hood</a></li>
+      <li><a href="index.html#ports">Ports</a></li>
+      <li><a href="imprint.html">Imprint</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="index.html">← Home</a></li>
+    </ul>
+    <p class="footer-note">Caddy, PHP, MySQL, MariaDB, Apache, Adminer, Mailpit, Xdebug and Homebrew are projects of their respective owners. This page loads no fonts, scripts or trackers from elsewhere — its typefaces, Unna and Inter (SIL Open Font License), are served from this site.</p>
+  </div>
+</footer>
+
+<script src="js/main.js?v=4" defer></script>
+</body>
+</html>

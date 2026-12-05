@@ -32,7 +32,7 @@
 </script>
 <link rel="preload" href="fonts/unna-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -40,7 +40,7 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="#top" aria-label="Hafen, back to top">
-      <img src="img/favicon-64.png" width="28" height="28" alt="">
+      <img src="img/favicon-64.png" width="32" height="32" alt="">
       <span class="brand-word">Hafen</span>
     </a>
     <nav class="nav" aria-label="Sections">
@@ -49,7 +49,7 @@
         <li><a href="#flow"><span class="nav-n">02</span>Flow</a></li>
         <li><a href="#https"><span class="nav-n">03</span>HTTPS</a></li>
         <li><a href="#hood"><span class="nav-n">04</span>Hood</a></li>
-        <li><a href="#independent"><span class="nav-n">05</span>Independent</a></li>
+        <li><a href="#about"><span class="nav-n">05</span>About</a></li>
         <li><a href="#features"><span class="nav-n">06</span>Features</a></li>
         <li><a href="#ports"><span class="nav-n">07</span>Ports</a></li>
         <li><a href="#start"><span class="nav-n">08</span>Start</a></li>
@@ -57,9 +57,9 @@
     </nav>
     <div class="header-tools">
       <div class="theme-toggle" role="radiogroup" aria-label="Colour theme">
-        <button type="button" role="radio" data-set-theme="auto" aria-checked="true" title="Follow system setting">Auto</button>
-        <button type="button" role="radio" data-set-theme="light" aria-checked="false">Light</button>
-        <button type="button" role="radio" data-set-theme="dark" aria-checked="false">Dark</button>
+        <button type="button" role="radio" data-set-theme="auto" aria-checked="true" title="Follow system setting"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" class="fill"/></svg><span class="tt-label">Auto</span></button>
+        <button type="button" role="radio" data-set-theme="light" aria-checked="false" title="Light"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M3.4 12.6l1.25-1.25M11.35 4.65l1.25-1.25"/></svg><span class="tt-label">Light</span></button>
+        <button type="button" role="radio" data-set-theme="dark" aria-checked="false" title="Dark"><svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 9.9A5.5 5.5 0 0 1 6.1 2.75a5.5 5.5 0 1 0 7.15 7.15z"/></svg><span class="tt-label">Dark</span></button>
       </div>
       <a class="btn btn-small" href="#download">Download</a>
     </div>
@@ -71,10 +71,6 @@
   <!-- ============================================================ HERO -->
   <section class="hero" id="top" aria-labelledby="hero-title">
     <div class="wrap">
-      <div class="hero-meta mono">
-        <span><b>Hafen</b> /ˈhaːfn̩/ &nbsp;German, <i>n.</i> — harbour</span>
-        <span class="hero-coords" aria-hidden="true">127.0.0.1 &nbsp;·&nbsp; :443 &nbsp;·&nbsp; .test</span>
-      </div>
 
       <h1 id="hero-title" class="display">
         <span class="t-top">
@@ -121,8 +117,6 @@
     <div class="wrap">
       <figure class="shot shot-hero" data-shot="main">
         <div class="plate">
-          <span class="reg tl" aria-hidden="true"></span><span class="reg tr" aria-hidden="true"></span>
-          <span class="reg bl" aria-hidden="true"></span><span class="reg br" aria-hidden="true"></span>
           <div class="shot-frame">
             <img class="shot-light" src="screenshots/main-light.png" width="1360" height="830" alt="Hafen main window in light appearance: projects grouped in folders in the sidebar, project details on the right." onerror="this.closest('.shot').classList.add('no-light')">
             <img class="shot-dark" src="screenshots/main-dark.png" width="1360" height="830" alt="Hafen main window in dark appearance: projects grouped in folders in the sidebar, project details on the right." onerror="this.closest('.shot').classList.add('no-dark')">
@@ -243,7 +237,7 @@
           <div class="diagram-scroll" role="region" aria-label="Architecture diagram, scrollable" tabindex="0">
           <svg class="arch" viewBox="0 0 1120 556" role="img" aria-labelledby="arch-t arch-d">
             <title id="arch-t">Hafen architecture</title>
-            <desc id="arch-d">The browser resolves client.test through /etc/hosts to 127.0.0.1. Caddy on ports 80 and 443 terminates TLS with its local certificate authority and passes PHP requests to php-fpm 8.3 on port 9083 or php-fpm 8.5 on port 9085, or proxies to Apache on port 8480, which uses the same PHP-FPM pools. PHP talks to MySQL on port 3306. Mailpit catches mail on SMTP port 1025 with a web inbox on 8025. Adminer is served by Caddy on 127.0.0.1:8090.</desc>
+            <desc id="arch-d">The browser resolves client.test through /etc/hosts to 127.0.0.1. Caddy on ports 80 and 443 terminates TLS with its local certificate authority and passes PHP requests to php-fpm 8.6 on port 9086 or php-fpm 8.5 on port 9085, or proxies to Apache on port 8480, which uses the same PHP-FPM pools. PHP talks to MySQL on port 3306. Mailpit catches mail on SMTP port 1025 with a web inbox on 8025. Adminer is served by Caddy on 127.0.0.1:8090.</desc>
             <defs>
               <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path class="ah" d="M0 1.5 L9 5 L0 8.5 z"/>
@@ -299,11 +293,11 @@
             <path class="wire" d="M374 244 H 444" marker-end="url(#ah)"/>
             <text class="lbl-mono faint" x="412" y="236">:443</text>
 
-            <!-- PHP-FPM 8.3 -->
+            <!-- PHP-FPM 8.6 -->
             <g class="node">
               <rect x="730" y="72" width="180" height="70" rx="2"/>
-              <text class="lbl" x="744" y="100">php-fpm 8.3</text>
-              <text class="lbl-mono" x="744" y="124">127.0.0.1:9083</text>
+              <text class="lbl" x="744" y="100">php-fpm 8.6</text>
+              <text class="lbl-mono" x="744" y="124">127.0.0.1:9086</text>
             </g>
             <!-- PHP-FPM 8.5 -->
             <g class="node">
@@ -523,7 +517,7 @@
     <span class="k">encode</span> gzip
     @hafen_hidden <span class="k">path_regexp</span> hafen_hidden /\.ht
     <span class="k">respond</span> @hafen_hidden <span class="n">403</span>
-    <span class="k">php_fastcgi</span> 127.0.0.1:<span class="n">9083</span> {
+    <span class="k">php_fastcgi</span> 127.0.0.1:<span class="n">9086</span> {
         <span class="k">env</span> PHP_VALUE <span class="s">"memory_limit=512M</span><span class="mk" aria-hidden="true">5</span>
 <span class="s cont">upload_max_filesize=256M</span>
 <span class="s cont">post_max_size=256M</span>
@@ -545,7 +539,7 @@
 <span class="a">http://127.0.0.1:8090</span> {<span class="mk" aria-hidden="true">7</span>
     <span class="k">bind</span> 127.0.0.1
     <span class="k">root</span> * <span class="s">"/Users/you/Library/Application Support/Hafen/adminer/www"</span>
-    <span class="k">php_fastcgi</span> 127.0.0.1:<span class="n">9083</span> {
+    <span class="k">php_fastcgi</span> 127.0.0.1:<span class="n">9086</span> {
         <span class="k">env</span> PHP_VALUE <span class="s">"memory_limit=512M</span>
 <span class="s cont">upload_max_filesize=256M</span>
 <span class="s cont">post_max_size=256M</span>
@@ -561,7 +555,7 @@
               <li><code>skip_install_trust</code> — Caddy doesn’t touch your keychain on its own. Hafen asks once, in Setup.</li>
               <li>Every domain in a site address gets a certificate, and http:// is redirected to https://. Multisite domains are added here too.</li>
               <li><code>remote_ip</code> / <code>abort</code> — macOS only lets a regular user open ports 80/443 on all interfaces, so Caddy listens everywhere and drops any request that doesn’t come from this Mac. Every site block has these two lines; they are left out when you allow local network access in Setup.</li>
-              <li><code>PHP_VALUE</code> is sent in full with every request, so projects sharing PHP 8.3 never inherit each other’s settings. It is one quoted string; the continuation lines start at column 0 in the real file and are only indented here.</li>
+              <li><code>PHP_VALUE</code> is sent in full with every request, so projects sharing PHP 8.6 never inherit each other’s settings. It is one quoted string; the continuation lines start at column 0 in the real file and are only indented here.</li>
               <li>Apache projects get HTTPS as well: Caddy terminates TLS in front and forwards to Apache on 127.0.0.1:8480. Apache’s <code>SetEnvIf X-Forwarded-Proto</code> sets <code>HTTPS=on</code> for PHP.</li>
               <li>Adminer gets its own block: plain HTTP, bound to <code>127.0.0.1</code> only, so it is never reachable from the network – not even with local network access allowed. It runs on one of the installed PHP versions.</li>
             </ol>
@@ -589,7 +583,7 @@
                 <tr><td class="mono path">~/Library/Application Support/Hafen/</td><td>Everything Hafen generates and stores</td></tr>
                 <tr><td class="mono path">Caddyfile</td><td>Caddy config, one site block per running project, plus Adminer. Generated.</td></tr>
                 <tr><td class="mono path">apache/httpd.conf</td><td>Self-contained Apache config, only if Apache is installed. Generated.</td></tr>
-                <tr><td class="mono path">php/8.3/php-fpm.conf</td><td>One pool per PHP version, written on every start of that version. PID file next to it.</td></tr>
+                <tr><td class="mono path">php/8.6/php-fpm.conf</td><td>One pool per PHP version, written on every start of that version. PID file next to it.</td></tr>
                 <tr><td class="mono path">data-mysql/ · data-mariadb/</td><td>Your databases. Never copy or edit while the server runs.</td></tr>
                 <tr><td class="mono path">mysql-dist/8.4.x/bin/</td><td><code>mysqld</code>, <code>mysql</code>, <code>mysqldump</code>, <code>mysqladmin</code> from Oracle</td></tr>
                 <tr><td class="mono path">run/</td><td><code>mysql.sock</code> and the <code>*.pid</code> files — only while services run</td></tr>
@@ -603,7 +597,7 @@
 
           <div class="hood-run">
             <h3 class="h3">Run it without Hafen</h3>
-            <p class="muted">Quit Hafen first — that stops all services and frees the ports. Set two variables, then start what you need. Examples for PHP&nbsp;8.3 on an Apple Silicon Mac.</p>
+            <p class="muted">Quit Hafen first — that stops all services and frees the ports. Set two variables, then start what you need. Examples for PHP&nbsp;8.6 on an Apple Silicon Mac.</p>
             <div class="cmd">
               <p class="cmd-label mono">Caddy &amp; PHP-FPM</p>
               <pre class="mono" tabindex="0"><code><span class="c"># the same two variables in every Terminal window</span>
@@ -613,7 +607,7 @@ B="$(brew --prefix)"
 <span class="c"># web server, as Hafen starts it</span>
 caddy run --config "$H/Caddyfile" --adapter caddyfile
 <span class="c"># one php-fpm per PHP version</span>
-"$B/opt/php@8.3/sbin/php-fpm" -F -y "$H/php/8.3/php-fpm.conf" -d xdebug.mode=off</code></pre>
+"$B/opt/php@8.6/sbin/php-fpm" -F -y "$H/php/8.6/php-fpm.conf" -d xdebug.mode=off</code></pre>
             </div>
             <div class="cmd">
               <p class="cmd-label mono">Database &amp; backup</p>
@@ -636,11 +630,11 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
     </div>
   </section>
 
-  <!-- ============================================================ 05 INDEPENDENT -->
-  <section class="section" id="independent" aria-labelledby="ind-title">
+  <!-- ============================================================ 05 ABOUT / INDEPENDENT -->
+  <section class="section" id="about" aria-labelledby="ind-title">
     <div class="wrap section-grid">
       <header class="section-head">
-        <p class="section-n mono"><span>05</span> Independent</p>
+        <p class="section-n mono"><span>05</span> About</p>
         <h2 id="ind-title" class="h2">Not an on-ramp to anybody’s&nbsp;cloud.</h2>
         <p class="section-intro">Plenty of good local tools exist. Many of them are also the front door of a hosting company or need a container runtime in the background. Hafen is neither — it is a Mac app that runs upstream software, and that’s all.</p>
       </header>
@@ -687,6 +681,32 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
             </table>
           </div>
         </div>
+
+        <div class="about-project">
+          <h3 class="h3">Why Hafen exists</h3>
+          <div class="about-text">
+            <p>Hafen started as a personal project. I wanted a tool I would actually use myself, shaped around my own requirements.</p>
+            <p>It was also an experiment in working with AI: Hafen was built in close collaboration with Claude, to see how well that works on a real app.</p>
+            <p>And it isn’t meant to be a black box that quietly arranges things in the background. Hafen should also give newcomers a look at how a setup like this can be put together by hand with open-source tools, so you can see what’s going on and learn from it.</p>
+          </div>
+        </div>
+
+        <div class="about-project">
+          <h3 class="h3">Support the projects behind it</h3>
+          <div class="about-text">
+            <p>Hafen is only a thin layer on top of open-source software that other people build and maintain, often in their spare time. If Hafen is useful to you, please consider supporting these projects with a donation.</p>
+            <ul class="support-list">
+              <li><span class="mono">Caddy</span><a href="https://github.com/sponsors/mholt" target="_blank" rel="noopener">GitHub Sponsors (Matt Holt) <span aria-hidden="true">↗</span></a></li>
+              <li><span class="mono">PHP</span><a href="https://thephp.foundation/" target="_blank" rel="noopener">The PHP Foundation <span aria-hidden="true">↗</span></a></li>
+              <li><span class="mono">MariaDB</span><a href="https://mariadb.org/sponsor/" target="_blank" rel="noopener">MariaDB Foundation <span aria-hidden="true">↗</span></a></li>
+              <li><span class="mono">Apache httpd</span><a href="https://www.apache.org/foundation/individual-supporters" target="_blank" rel="noopener">Apache Software Foundation <span aria-hidden="true">↗</span></a></li>
+              <li><span class="mono">Adminer</span><a href="https://github.com/sponsors/vrana" target="_blank" rel="noopener">GitHub Sponsors (Jakub Vrána) <span aria-hidden="true">↗</span></a></li>
+              <li><span class="mono">Mailpit</span><a href="https://github.com/sponsors/axllent" target="_blank" rel="noopener">GitHub Sponsors (Ralph Slooten) <span aria-hidden="true">↗</span></a></li>
+              <li><span class="mono">Xdebug</span><a href="https://xdebug.org/support" target="_blank" rel="noopener">Xdebug support <span aria-hidden="true">↗</span></a></li>
+              <li><span class="mono">Homebrew</span><a href="https://github.com/sponsors/Homebrew" target="_blank" rel="noopener">GitHub Sponsors <span aria-hidden="true">↗</span></a></li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -697,7 +717,7 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
       <header class="section-head">
         <p class="section-n mono"><span>06</span> Features</p>
         <h2 id="feat-title" class="h2">The working parts of a PHP&nbsp;day.</h2>
-        <p class="section-intro">Built for people who run a dozen client sites at once — some on PHP 8.3, some on 8.5, one legacy shop that still needs its <code>.htaccess</code>.</p>
+        <p class="section-intro">Built for people who run a dozen client sites at once — some on PHP 8.5, some on 8.6, one legacy shop that still needs its <code>.htaccess</code>.</p>
       </header>
 
       <div class="section-body">
@@ -716,8 +736,6 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
           </div>
           <figure class="shot" data-shot="project">
             <div class="plate">
-              <span class="reg tl" aria-hidden="true"></span><span class="reg tr" aria-hidden="true"></span>
-              <span class="reg bl" aria-hidden="true"></span><span class="reg br" aria-hidden="true"></span>
               <div class="shot-frame">
                 <img class="shot-light" src="screenshots/project-light.png" width="1360" height="830" loading="lazy" alt="Project detail in light appearance: domains, document root, PHP version and settings, database credentials." onerror="this.closest('.shot').classList.add('no-light')">
                 <img class="shot-dark" src="screenshots/project-dark.png" width="1360" height="830" loading="lazy" alt="Project detail in dark appearance: domains, document root, PHP version and settings, database credentials." onerror="this.closest('.shot').classList.add('no-dark')">
@@ -740,8 +758,6 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
           </div>
           <figure class="shot" data-shot="wordpress">
             <div class="plate">
-              <span class="reg tl" aria-hidden="true"></span><span class="reg tr" aria-hidden="true"></span>
-              <span class="reg bl" aria-hidden="true"></span><span class="reg br" aria-hidden="true"></span>
               <div class="shot-frame">
                 <img class="shot-light" src="screenshots/wordpress-light.png" width="1360" height="830" loading="lazy" alt="Importing a .wpress backup into a new project, light appearance." onerror="this.closest('.shot').classList.add('no-light')">
                 <img class="shot-dark" src="screenshots/wordpress-dark.png" width="1360" height="830" loading="lazy" alt="Importing a .wpress backup into a new project, dark appearance." onerror="this.closest('.shot').classList.add('no-dark')">
@@ -767,8 +783,6 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
           </div>
           <figure class="shot" data-shot="setup">
             <div class="plate">
-              <span class="reg tl" aria-hidden="true"></span><span class="reg tr" aria-hidden="true"></span>
-              <span class="reg bl" aria-hidden="true"></span><span class="reg br" aria-hidden="true"></span>
               <div class="shot-frame">
                 <img class="shot-light" src="screenshots/setup-light.png" width="1360" height="830" loading="lazy" alt="Setup sheet in light appearance: components installed via Homebrew and general settings." onerror="this.closest('.shot').classList.add('no-light')">
                 <img class="shot-dark" src="screenshots/setup-dark.png" width="1360" height="830" loading="lazy" alt="Setup sheet in dark appearance: components installed via Homebrew and general settings." onerror="this.closest('.shot').classList.add('no-dark')">
@@ -841,7 +855,7 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
               <tbody>
                 <tr><td class="num mono">80, 443</td><td>Caddy — HTTP &amp; HTTPS</td><td class="mono">all · LAN blocked unless enabled</td></tr>
                 <tr><td class="num mono">2019</td><td>Caddy admin API</td><td class="mono">localhost</td></tr>
-                <tr><td class="num mono">90XY</td><td>php-fpm, one per version (8.3 → 9083)</td><td class="mono">127.0.0.1</td></tr>
+                <tr><td class="num mono">90XY</td><td>php-fpm, one per version (8.6 → 9086)</td><td class="mono">127.0.0.1</td></tr>
                 <tr><td class="num mono">8480</td><td>Apache httpd, behind Caddy</td><td class="mono">127.0.0.1</td></tr>
                 <tr><td class="num mono">3306</td><td>MySQL 8.4 / MariaDB (default, adjustable)</td><td class="mono">127.0.0.1</td></tr>
                 <tr><td class="num mono">8090</td><td>Adminer (default, adjustable)</td><td class="mono">127.0.0.1</td></tr>
@@ -860,7 +874,7 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
                   <tr><td class="mono path">~/Library/Application Support/Hafen/</td><td>Config, database files, logs</td></tr>
                   <tr><td class="mono path">…/Hafen/Caddyfile</td><td>Generated Caddy config</td></tr>
                   <tr><td class="mono path">…/Hafen/apache/httpd.conf</td><td>Generated Apache config</td></tr>
-                  <tr><td class="mono path">…/Hafen/php/8.3/php-fpm.conf</td><td>Generated PHP-FPM config, per version</td></tr>
+                  <tr><td class="mono path">…/Hafen/php/8.6/php-fpm.conf</td><td>Generated PHP-FPM config, per version</td></tr>
                   <tr><td class="mono path">…/Hafen/mysql-dist/</td><td>Official MySQL builds</td></tr>
                   <tr><td class="mono path">…/Hafen/logs/</td><td>One log per service</td></tr>
                   <tr><td class="mono path">/etc/hosts</td><td>Managed block, see below</td></tr>
@@ -961,12 +975,14 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
       <li><a href="#stack">Stack</a></li>
       <li><a href="#hood">Under the hood</a></li>
       <li><a href="#ports">Ports</a></li>
+      <li><a href="imprint.html">Imprint</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
       <li><a href="#top">Top ↑</a></li>
     </ul>
     <p class="footer-note">Caddy, PHP, MySQL, MariaDB, Apache, Adminer, Mailpit, Xdebug and Homebrew are projects of their respective owners. This page loads no fonts, scripts or trackers from elsewhere — its typefaces, Unna and Inter (SIL Open Font License), are served from this site.</p>
   </div>
 </footer>
 
-<script src="js/main.js?v=3" defer></script>
+<script src="js/main.js?v=4" defer></script>
 </body>
 </html>
