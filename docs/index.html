@@ -940,6 +940,12 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
             <div><dt>Languages</dt><dd>English, German</dd></div>
             <div><dt>Before you start</dt><dd>Free ports 80 &amp; 443</dd></div>
           </dl>
+          <aside class="dl-note" aria-labelledby="dl-note-title">
+            <h3 id="dl-note-title" class="dl-note-title mono">First launch</h3>
+            <p>Hafen isn’t notarized by Apple yet, so macOS will warn that it can’t verify the app. Open Hafen once and close the dialog with “Done”. Then go to System Settings → Privacy &amp; Security, scroll down and click “Open Anyway”. On macOS 15 and later, right-click → Open no longer bypasses this.</p>
+            <p>Prefer the Terminal? Remove the quarantine flag instead:</p>
+            <p><code class="dl-note-cmd">xattr -dr com.apple.quarantine /Applications/Hafen.app</code></p>
+          </aside>
         </div>
       </div>
     </div>
