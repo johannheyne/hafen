@@ -132,7 +132,7 @@ extension Engine {
         if state == .inUse {
             // Nach dem Beenden kann der Port kurz noch belegt sein (alter Prozess, TIME_WAIT).
             let previousBusy = busy
-            busy = String(localized: "Waiting for port \(port) …")
+            busy = String(localized: "Waiting for port \(String(port)) …")
             defer { busy = previousBusy }
             var waited = 0.0
             while state == .inUse && waited < 8 {
@@ -147,13 +147,13 @@ extension Engine {
         switch state {
         case .free: return
         case .denied:
-            throw HafenError(String(localized: "\(service): No permission to open port \(port)."))
+            throw HafenError(String(localized: "\(service): No permission to open port \(String(port))."))
         case .inUse:
             let owner = await Shell.portOwner(port)
             if let owner {
-                throw HafenError(String(localized: "\(service): Port \(port) is already in use (by \(owner)). Please quit the other program."))
+                throw HafenError(String(localized: "\(service): Port \(String(port)) is already in use (by \(owner)). Please quit the other program."))
             }
-            throw HafenError(String(localized: "\(service): Port \(port) is already in use – possibly by MAMP or another server. Please quit the other program."))
+            throw HafenError(String(localized: "\(service): Port \(String(port)) is already in use – possibly by MAMP or another server. Please quit the other program."))
         }
     }
 
@@ -231,7 +231,7 @@ extension Engine {
             let name = PHPService.processName(version)
             if processes.isRunning(name) { continue }
             if Shell.portState(PHPService.port(for: version)) == .inUse {
-                throw HafenError(String(localized: "PHP \(version): Port \(PHPService.port(for: version)) is already in use."))
+                throw HafenError(String(localized: "PHP \(version): Port \(String(PHPService.port(for: version))) is already in use."))
             }
             let conf = try PHPService.writeConfig(version: version, mailpit: mailpitActive)
             let xdebug = xdebugInstalled.contains(version) && settings.xdebugVersions.contains(version)

@@ -66,7 +66,7 @@ struct SetupView: View {
                                  helpTopic: .apache)
                     ComponentRow(title: String(localized: "Mailpit (catches emails)"),
                                  detail: engine.mailpitInstalled
-                                    ? String(localized: "PHP mail() and SMTP 127.0.0.1:\(MailpitService.smtpPort) – Mailbox: http://127.0.0.1:\(MailpitService.webPort)")
+                                    ? String(localized: "PHP mail() and SMTP 127.0.0.1:\(String(MailpitService.smtpPort)) – Mailbox: http://127.0.0.1:\(String(MailpitService.webPort))")
                                     : String(localized: "Catches all project emails instead of sending them"),
                                  installed: engine.mailpitInstalled,
                                  update: engine.update(for: MailpitService.formula),
@@ -175,7 +175,7 @@ struct SetupView: View {
                                  helpTopic: .databaseServer)
                     ComponentRow(title: String(localized: "Adminer (database management)"),
                                  detail: engine.adminerInstalled
-                                    ? String(localized: "Version \(AdminerService.installedVersion ?? "?") – http://127.0.0.1:\(engine.settings.adminerPort)")
+                                    ? String(localized: "Version \(AdminerService.installedVersion ?? "?") – http://127.0.0.1:\(String(engine.settings.adminerPort))")
                                     : String(localized: "A single PHP file, approx. 0.5 MB – requires PHP ≥ \(AdminerService.minimumPHP)"),
                                  installed: engine.adminerInstalled,
                                  update: engine.update(for: "adminer"),
@@ -190,7 +190,7 @@ struct SetupView: View {
                     ForEach(PHPService.sortVersions(Set(engine.installablePHP).union(engine.phpInstalled.keys)), id: \.self) { v in
                         let users = engine.projects(usingPHP: v)
                         ComponentRow(title: "PHP \(engine.phpDisplayVersion(v))",
-                                     detail: String(localized: "FPM port \(PHPService.port(for: v))")
+                                     detail: String(localized: "FPM port \(String(PHPService.port(for: v)))")
                                         + (users.isEmpty ? "" : users.count == 1 ? String(localized: " – used by 1 project")
                                                                                  : String(localized: " – used by \(users.count) projects")),
                                      installed: engine.phpInstalled[v] != nil,
@@ -570,7 +570,7 @@ struct XdebugRow: View {
                     HelpButton(.xdebug)
                 }
                 Text(engine.xdebugInstalled.contains(version)
-                     ? String(localized: "Port \(PHPService.xdebugClientPort), start via browser extension or ?XDEBUG_TRIGGER=1")
+                     ? String(localized: "Port \(String(PHPService.xdebugClientPort)), start via browser extension or ?XDEBUG_TRIGGER=1")
                      : String(localized: "Homebrew: \(PHPService.xdebugFormula(for: version))"))
                     .font(.appCaption).foregroundStyle(.secondary)
                 if let u = engine.update(for: "xdebug@\(version)") {

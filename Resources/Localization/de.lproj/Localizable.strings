@@ -39,7 +39,7 @@
 "Show captured emails in Mailpit" = "Abgefangene Mails in Mailpit anzeigen";
 "Rename" = "Umbenennen";
 "Show in Finder" = "Im Finder zeigen";
-"PHP %@ (FPM :%lld%@)" = "PHP %@ (FPM :%lld%@)";
+"PHP %@ (FPM :%@%@)" = "PHP %@ (FPM :%@%@)";
 "Move to Folder" = "In Ordner verschieben";
 "Rename…" = "Umbenennen …";
 "Setup" = "Einrichtung";
@@ -59,7 +59,7 @@
 "All tables and data will be deleted, as will users who only have access to this database. This cannot be undone." = "Alle Tabellen und Daten werden gelöscht, ebenso Benutzer, die nur auf diese Datenbank Zugriff haben. Das lässt sich nicht rückgängig machen.";
 "Import an SQL file (.sql or .sql.gz) into this database" = "SQL-Datei (.sql oder .sql.gz) in diese Datenbank importieren";
 "Project is stopped – the other sites are running." = "Projekt ist gestoppt – die übrigen Seiten laufen.";
-"%@ (:%lld)" = "%@ (:%lld)";
+"%@ (:%@)" = "%@ (:%@)";
 "Stop only the projects in “%@”" = "Nur die Projekte in „%@“ beenden";
 "The project files in the folder are always kept." = "Die Projektdateien im Ordner bleiben in jedem Fall erhalten.";
 "View in Adminer" = "In Adminer ansehen";
@@ -95,7 +95,7 @@
 "New Project" = "Neues Projekt";
 "Loading databases…" = "Datenbanken werden geladen …";
 "New Folder…" = "Neuer Ordner …";
-"On (port %lld, start via trigger)" = "Ein (Port %lld, Start per Trigger)";
+"On (port %@, start via trigger)" = "Ein (Port %@, Start per Trigger)";
 "Users: %@" = "Benutzer: %@";
 "Same as %@ (%@)" = "Wie %@ (%@)";
 "New Folder" = "Neuer Ordner";
@@ -173,7 +173,7 @@
 "The password is only used for the sudo prompts of this installation and is not stored." = "Das Passwort wird nur für die sudo-Abfragen dieser Installation verwendet und nicht gespeichert.";
 "Turn Xdebug on/off (PHP %@ is restarted)" = "Xdebug ein-/ausschalten (PHP %@ wird neu gestartet)";
 "Hafen needs Homebrew to install Caddy, PHP, Mailpit, MariaDB and Apache and keep them up to date. Hafen downloads the official installation script from brew.sh and runs it." = "Hafen benötigt Homebrew, um Caddy, PHP, Mailpit, MariaDB und Apache zu installieren und aktuell zu halten. Hafen lädt dazu das offizielle Installationsskript von brew.sh und führt es aus.";
-"PHP mail() and SMTP 127.0.0.1:%lld – Mailbox: http://127.0.0.1:%lld" = "PHP mail() und SMTP 127.0.0.1:%1$lld – Postfach: http://127.0.0.1:%2$lld";
+"PHP mail() and SMTP 127.0.0.1:%@ – Mailbox: http://127.0.0.1:%@" = "PHP mail() und SMTP 127.0.0.1:%1$@ – Postfach: http://127.0.0.1:%2$@";
 "Local certificate is not trusted yet" = "Lokales Zertifikat noch nicht vertrauenswürdig";
 "The Homebrew formula will be removed. You can install it again at any time." = "Die Homebrew-Formel wird entfernt. Sie lässt sich jederzeit wieder installieren.";
 "Required once after the first start (administrator password). Firefox uses its own certificates." = "Einmalig nach dem ersten Start nötig (Administrator-Passwort). Firefox nutzt eigene Zertifikate.";
@@ -190,7 +190,7 @@
 "Unlimited" = "Unbegrenzt";
 "Larger logs are trimmed to the newer half (checked at launch and hourly)." = "Größere Logs werden auf die jüngere Hälfte gekürzt (Prüfung beim Start und stündlich).";
 "A single PHP file, approx. 0.5 MB – requires PHP ≥ %@" = "Eine PHP-Datei, ca. 0,5 MB – benötigt PHP ≥ %@";
-"FPM port %lld" = "FPM-Port %lld";
+"FPM port %@" = "FPM-Port %@";
 "No folder" = "Kein Ordner";
 "Administrator password for “%@”" = "Administrator-Passwort für „%@“";
 " – used by 1 project" = " – verwendet von 1 Projekt";
@@ -198,7 +198,7 @@
 "(new)" = "(neu)";
 "Mailpit (catches emails)" = "Mailpit (Mails abfangen)";
 "PHP Versions" = "PHP-Versionen";
-"Version %@ – http://127.0.0.1:%lld" = "Version %1$@ – http://127.0.0.1:%2$lld";
+"Version %@ – http://127.0.0.1:%@" = "Version %1$@ – http://127.0.0.1:%2$@";
 "Max. upload size" = "Max. Upload-Größe";
 "The user “%@” is not an administrator. Homebrew can only be installed by an administrator." = "Der Benutzer „%@“ ist kein Administrator. Homebrew kann nur von einem Administrator installiert werden.";
 "automatic" = "automatisch";
@@ -267,7 +267,7 @@
 "Try Anyway" = "Trotzdem versuchen";
 "Choose existing folder" = "Vorhandenen Ordner wählen";
 "Old Address" = "Alte Adresse";
-"Port %lld, start via browser extension or ?XDEBUG_TRIGGER=1" = "Port %lld, Start per Browser-Erweiterung oder ?XDEBUG_TRIGGER=1";
+"Port %@, start via browser extension or ?XDEBUG_TRIGGER=1" = "Port %@, Start per Browser-Erweiterung oder ?XDEBUG_TRIGGER=1";
 "Use Mailpit" = "Mailpit verwenden";
 "Caddy (web server)" = "Caddy (Webserver)";
 "Applies to this project only. The upload size also sets post_max_size." = "Gilt nur für dieses Projekt. Die Upload-Größe setzt auch post_max_size.";
@@ -311,14 +311,14 @@
 "Downloading WordPress …" = "WordPress wird geladen …";
 "Installing Mailpit …" = "Mailpit wird installiert …";
 "Initializing %@ …" = "%@ wird initialisiert …";
-"Waiting for port %lld …" = "Warte auf Port %lld …";
+"Waiting for port %@ …" = "Warte auf Port %@ …";
 "Saving project …" = "Projekt wird gespeichert …";
 "Checking backup …" = "Backup wird geprüft …";
 "\n↑ Updates available: %@\n\n" = "\n↑ Updates verfügbar: %@\n\n";
 "\n\nThe file was saved as %@." = "\n\nDie Datei wurde als %@ gesichert.";
 "The import is complete, but SQL errors occurred (%lld). See the “wpress-import” log for details (“Logs” window)." = "Der Import ist abgeschlossen, aber es traten SQL-Fehler auf (%lld). Details im Log „wpress-import“ (Fenster „Logs“).";
 "\n✓ PHP %@ uninstalled\n\n" = "\n✓ PHP %@ deinstalliert\n\n";
-"%@: No permission to open port %lld." = "%1$@: Keine Berechtigung, Port %2$lld zu öffnen.";
+"%@: No permission to open port %@." = "%1$@: Keine Berechtigung, Port %2$@ zu öffnen.";
 "The project was removed, but the database %@ was not deleted: %@\nYou can delete it under Setup → Database → “Unassigned Databases”." = "Das Projekt wurde entfernt, die Datenbank %1$@ aber nicht gelöscht: %2$@\nSie lässt sich unter Einrichtung → Datenbank → „Nicht zugeordnete Datenbanken“ löschen.";
 "Adminer requires PHP %@ or newer (see Setup)." = "Adminer benötigt PHP %@ oder neuer (siehe Einrichtung).";
 "PHP %@ is required by other Homebrew packages (e.g. composer) – see the output for details." = "PHP %@ wird von anderen Homebrew-Paketen benötigt (z. B. composer) – Details in der Ausgabe.";
@@ -342,7 +342,7 @@
 "The database %@ already belongs to the project “%@”." = "Die Datenbank %1$@ gehört bereits zum Projekt „%2$@“.";
 "\n\nChanges to projects will not be saved so that the file is not overwritten." = "\n\nÄnderungen an Projekten werden nicht gespeichert, damit die Datei nicht überschrieben wird.";
 "Caddy (Admin API)" = "Caddy (Admin-Schnittstelle)";
-"PHP %@: Port %lld is already in use." = "PHP %1$@: Port %2$lld ist bereits belegt.";
+"PHP %@: Port %@ is already in use." = "PHP %1$@: Port %2$@ ist bereits belegt.";
 "Installing certificate …" = "Zertifikat wird installiert …";
 "Caddy is not installed (see Setup)." = "Caddy ist nicht installiert (siehe Einrichtung).";
 "No project is set to start with “Start All Servers”. Start projects individually or by folder, or choose what starts under Setup → General or on the project/folder." = "Kein Projekt ist für „Alle Server starten“ vorgesehen. Projekte einzeln oder per Ordner starten oder unter Einrichtung → Allgemein bzw. beim Projekt/Ordner festlegen, was mitstartet.";
@@ -360,7 +360,7 @@
 "Default setting" = "Grundeinstellung";
 "\nThe backup from the last save (%lld projects) was loaded." = "\nDie Sicherung vom letzten Speichern (%lld Projekte) wurde geladen.";
 "Rewriting database …" = "Datenbank wird umgeschrieben …";
-"%@: Port %lld is already in use – possibly by MAMP or another server. Please quit the other program." = "%1$@: Port %2$lld ist bereits belegt – evtl. durch MAMP oder einen anderen Server. Bitte das andere Programm beenden.";
+"%@: Port %@ is already in use – possibly by MAMP or another server. Please quit the other program." = "%1$@: Port %2$@ ist bereits belegt – evtl. durch MAMP oder einen anderen Server. Bitte das andere Programm beenden.";
 "Extracting files …" = "Dateien werden entpackt …";
 "Starting Mailpit …" = "Mailpit wird gestartet …";
 "✓ MySQL %@ installed (%@)\n\n" = "✓ MySQL %1$@ installiert (%2$@)\n\n";
@@ -377,7 +377,7 @@
 "Stopping folder “%@” …" = "Ordner „%@“ wird beendet …";
 "Please choose a PHP version." = "Bitte eine PHP-Version wählen.";
 "Please enter at least one domain." = "Bitte mindestens eine Domain angeben.";
-"%@: Port %lld is already in use (by %@). Please quit the other program." = "%1$@: Port %2$lld ist bereits belegt (von %3$@). Bitte das andere Programm beenden.";
+"%@: Port %@ is already in use (by %@). Please quit the other program." = "%1$@: Port %2$@ ist bereits belegt (von %3$@). Bitte das andere Programm beenden.";
 "\n✓ Xdebug for PHP %@ installed\n\n" = "\n✓ Xdebug für PHP %@ installiert\n\n";
 "The project list (projects.json) could not be read:\n%@" = "Die Projektliste (projects.json) konnte nicht gelesen werden:\n%@";
 "Stopping Mailpit …" = "Mailpit wird beendet …";

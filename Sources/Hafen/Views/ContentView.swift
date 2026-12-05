@@ -671,13 +671,13 @@ struct ServiceStatusView: View {
         case "caddy": return String(localized: "Web server (Caddy :80/:443)")
         case MySQLService.processName:
             let dbName = engine.database?.displayName ?? String(localized: "Database")
-            return String(localized: "\(dbName) (:\(engine.settings.mysqlPort))")
+            return String(localized: "\(dbName) (:\(String(engine.settings.mysqlPort)))")
         case MailpitService.processName: return "Mailpit (:\(MailpitService.webPort), SMTP :\(MailpitService.smtpPort))"
         case "apache": return "Apache"
         default:
             let v = String(name.dropFirst(4))
             let xdebug = engine.xdebugInstalled.contains(v) && engine.isXdebugEnabled(v) ? ", Xdebug" : ""
-            return String(localized: "PHP \(engine.phpDisplayVersion(v)) (FPM :\(PHPService.port(for: v))\(xdebug))")
+            return String(localized: "PHP \(engine.phpDisplayVersion(v)) (FPM :\(String(PHPService.port(for: v)))\(xdebug))")
         }
     }
 }

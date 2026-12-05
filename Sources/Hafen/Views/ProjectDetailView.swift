@@ -68,7 +68,7 @@ struct ProjectDetailView: View {
                 if engine.xdebugInstalled.contains(project.phpVersion) {
                     LabeledContent("Xdebug") {
                         Text(engine.isXdebugEnabled(project.phpVersion)
-                             ? String(localized: "On (port \(PHPService.xdebugClientPort), start via trigger)")
+                             ? String(localized: "On (port \(String(PHPService.xdebugClientPort)), start via trigger)")
                              : String(localized: "Off – can be enabled in Setup"))
                             .foregroundStyle(.secondary)
                     }
