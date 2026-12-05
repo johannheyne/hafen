@@ -33,9 +33,14 @@ APP="build/Hafen.app"
 ZIP="build/Hafen.zip"
 # Universal Binary (Apple Silicon + Intel); benötigt Xcode (nicht nur die Command Line Tools).
 ARCHS=(--arch arm64 --arch x86_64)
-swift build -c release "${ARCHS[@]}"
+# SwiftPM linkt über clang mit --sysroot; daraus liest clang die SDK-Version nicht und trägt sonst die
+# Deployment-Version (14.0) als SDK ins Binary ein → macOS zeigt die App im alten Look (ohne Liquid Glass).
+# Mit -isysroot für den Link-Schritt landet die echte SDK-Version (z. B. 27.x) im LC_BUILD_VERSION.
+SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
+BUILD_FLAGS=("${ARCHS[@]}" -Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -Xclang-linker -Xswiftc "$SDK_PATH")
+swift build -c release "${BUILD_FLAGS[@]}"
 
-BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)/Hafen"
+BIN="$(swift build -c release "${BUILD_FLAGS[@]}" --show-bin-path)/Hafen"
 rm -rf "$APP" "$ZIP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Hafen"
