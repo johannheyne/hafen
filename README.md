@@ -9,11 +9,11 @@
   (e.g. <code>https://client.test</code>), each with its own PHP version and its own database.
 </p>
 
-<p align="center">
-  <a href="https://johannheyne.github.io/hafen/"><strong>Website</strong></a>
+<h3 align="center">
+  <a href="https://johannheyne.github.io/hafen/">Website</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/johannheyne/hafen/releases/latest">Download</a>
-</p>
+</h3>
 
 Hafen is built on Caddy, PHP-FPM and MySQL 8.4. No Docker, no VM, no account.
 The project website lives in [`docs/`](docs/index.html) and is published via GitHub Pages at [johannheyne.github.io/hafen](https://johannheyne.github.io/hafen/).
