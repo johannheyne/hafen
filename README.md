@@ -17,6 +17,8 @@ The project website lives in [`docs/`](docs/index.html) and is published via Git
 - Any number of projects side by side, each with its own domains, document root, PHP version, HTTPS and optional database.
 - Per-project PHP settings: memory limit, upload size (also sets `post_max_size`), max execution time, `max_input_vars` (default 5000) and `display_errors`.
 - Local HTTPS through Caddy's local CA, trusted once from the setup sheet.
+- Optional Apache per project ("Web server" setting) for projects that rely on `.htaccess` files; Caddy stays in front and handles domains and HTTPS.
+- WordPress backup import: turns an All-in-One WP Migration `.wpress` file into a ready-to-run project with its own database, with the old addresses replaced automatically.
 - Database export/import (`.sql.gz` or `.sql`) and [Adminer](https://www.adminer.org) integration.
 - Optional Xdebug per PHP version and optional [Mailpit](https://mailpit.axllent.org) to catch all outgoing mail.
 - Folders (including nested folders) for grouping projects, with start/stop per project or folder.
@@ -62,9 +64,9 @@ VERSION=1.1 BUILD_NUMBER=2 ./scripts/build-app.sh   # -> build/Hafen.app (staple
 
 ## Usage
 
-1. **Setup** (gear icon): install Caddy, a database and the PHP versions you need.
+1. **Setup** (gear icon): install Caddy, a database and the PHP versions you need. Optionally Adminer, Mailpit, Xdebug and Apache (for projects that need `.htaccess`).
    - If Homebrew is missing, Hafen offers to install it the first time you open Setup. You enter the administrator password, and Hafen runs the official script from brew.sh (`NONINTERACTIVE=1`, sudo via a temporary `SUDO_ASKPASS` helper). Missing Xcode Command Line Tools are installed along with it.
-   - Caddy and PHP come from Homebrew (PHP via the `shivammathur/php` tap).
+   - Caddy and PHP come from Homebrew (PHP via the `shivammathur/php` tap). Apache (optional) is the Homebrew formula `httpd`.
    - **MySQL 8.4** is downloaded by Hafen as the official Oracle build (MD5-verified, no compilation) to `~/Library/Application Support/Hafen/mysql-dist/`. Intel Macs: 8.4.11 (last Intel build); Apple Silicon: 8.4.13.1.
    - Alternatively, MariaDB via Homebrew. It can no longer be built on Intel Macs (openjdk requires arm64).
 2. **"+"**: create a project with a name, domains, folder (document root), PHP version, HTTPS and optionally a database. When you save, macOS asks for the administrator password to update `/etc/hosts`.
@@ -103,6 +105,29 @@ In the project editor: memory limit, upload size (also sets `post_max_size`), ma
 
 Project -> Database. Export as `.sql.gz` or `.sql` (`mysqldump` or `mariadb-dump`, without `CREATE DATABASE`). Import of `.sql`/`.sql.gz` either into the emptied database or additively.
 
+### Apache
+
+Caddy does not read `.htaccess` files. For projects that rely on their own rules (redirects, password protection, custom rewrites), install **Apache** in Setup (Homebrew formula `httpd`) and select "Apache" in the project editor under "Web server" (default: "Caddy"). If Apache is not installed, the editor says so and the browser shows an error page until it is.
+
+- Caddy stays in front (domains, HTTPS) and forwards everything with `reverse_proxy` to Apache on `127.0.0.1:8480`, adding `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`. Apache reads `.htaccess` itself and passes PHP to the same PHP-FPM process as Caddy would.
+- Hafen generates Apache's configuration itself (`apache/httpd.conf` in the data folder). Apache only listens on `127.0.0.1` and only runs while at least one running project uses it. Errors are in the log "apache-error".
+- Apache can only be uninstalled (Setup) when no project uses it. Switch those projects to Caddy first.
+- Projects on Caddy do not need Apache: for WordPress, Hafen recreates the necessary rewrite rules in the Caddyfile (see the ".htaccess Rules" setting in the project editor). Other `.htaccess` rules are not applied there.
+
+### WordPress import
+
+Use **"Import WordPress"** (the "+" menu next to the search field, the toolbar, or the "Overview" start page) to turn a backup of the [All-in-One WP Migration](https://wordpress.org/plugins/all-in-one-wp-migration/) plugin (`.wpress` file) into a local project. Choose the backup with "Choose Backup…"; Hafen reads it right away and suggests a name, a `.test` domain and a matching PHP version. Set the name, "List folder", "Domain", "Target folder" (must be new or empty; it becomes the document root), PHP version and "HTTPS (local certificate)", then click "Import".
+
+What happens:
+
+- WordPress is downloaded from wordpress.org in the backup's version (checksum verified; the current version if that one is unavailable).
+- Plugins, themes and uploads are extracted into the target folder; a fresh `wp-config.php` is written.
+- A new database with its own user is created. The dump is rewritten before import: old addresses and paths become the new domain and folder (also inside serialized data), and character sets the server does not know are adjusted.
+- Plugins and the theme are re-activated, except ones that get in the way locally (login hiding, security firewalls and, without HTTPS, SSL-forcing plugins). Page builder caches (such as Elementor's) are cleared.
+- If something fails, Hafen removes everything it created. If only individual SQL statements fail, the import completes and reports the number of errors. Log: `wpress-import`.
+
+Requirements: not encrypted (export without a password), uncompressed or gzip compression, a single site (no multisite), and a database included. Log in afterwards with the original site's user and password.
+
 ### Xdebug
 
 Setup -> PHP Versions. Installed via the `shivammathur/extensions` tap (`xdebug@X.Y`), then switchable per PHP version. When on: `xdebug.mode=debug`, started via trigger (browser extension or `?XDEBUG_TRIGGER=1`), IDE on port 9003. When off, Hafen sets `xdebug.mode=off`.
@@ -132,7 +157,8 @@ Updates found are cached in `~/Library/Application Support/Hafen/updates.json`.
 
 | Component | Details |
 |---|---|
-| Web server | Caddy, one site block per project, `php_fastcgi` -> PHP-FPM, local CA for HTTPS |
+| Web server | Caddy on ports 80/443, one site block per project, `php_fastcgi` -> PHP-FPM, local CA for HTTPS |
+| Apache | optional (Homebrew `httpd`), per project; `127.0.0.1:8480`, reached via Caddy's `reverse_proxy`, uses the same PHP-FPM pools; config generated by Hafen |
 | PHP | one `php-fpm` per version in use, port `90XY` (8.3 -> 9083) |
 | Database | MySQL 8.4 (official build) or MariaDB on `127.0.0.1:3306` (configurable), `root` without a password; separate database + user per project |
 | Database admin | [Adminer](https://www.adminer.org) (a single PHP file, SHA-256 verified) at `http://127.0.0.1:8090` (local only, port configurable), runs with the newest PHP version >= 7.4 |
