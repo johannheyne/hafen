@@ -311,6 +311,7 @@
 "Downloading WordPress …" = "WordPress wird geladen …";
 "Installing Mailpit …" = "Mailpit wird installiert …";
 "Initializing %@ …" = "%@ wird initialisiert …";
+"Waiting for port %lld …" = "Warte auf Port %lld …";
 "Saving project …" = "Projekt wird gespeichert …";
 "Checking backup …" = "Backup wird geprüft …";
 "\n↑ Updates available: %@\n\n" = "\n↑ Updates verfügbar: %@\n\n";

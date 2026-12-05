@@ -128,7 +128,23 @@ extension Engine {
     }
 
     func ensurePortFree(_ port: Int, service: String) async throws {
-        switch Shell.portState(port) {
+        var state = Shell.portState(port)
+        if state == .inUse {
+            // Nach dem Beenden kann der Port kurz noch belegt sein (alter Prozess, TIME_WAIT).
+            let previousBusy = busy
+            busy = String(localized: "Waiting for port \(port) …")
+            defer { busy = previousBusy }
+            var waited = 0.0
+            while state == .inUse && waited < 8 {
+                // Nach ca. 2 s: lauscht niemand mehr, sind es nur Reste in TIME_WAIT -> frei.
+                if waited >= 2, !Shell.isListening(port) { return }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                waited += 0.5
+                state = Shell.portState(port)
+            }
+            if state == .inUse && !Shell.isListening(port) { return }
+        }
+        switch state {
         case .free: return
         case .denied:
             throw HafenError(String(localized: "\(service): No permission to open port \(port)."))
