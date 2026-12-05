@@ -14,8 +14,9 @@ files in here one by one; no HTML changes needed.
 | `wordpress` | `wordpress-light.png`   | `wordpress-dark.png`   | WordPress: `.wpress` import sheet (or a WordPress / Multisite project) |
 | `setup`     | `setup-light.png`       | `setup-dark.png`       | Setup sheet: components (Homebrew, Caddy, Apache, Mailpit …), general settings, updates |
 
-Current state: `main-dark.png` and `setup-dark.png` are copies of `hafen-app.png`
-(German UI, setup sheet over the main window), placeholders only. `hafen-app.png` is the original; keep it.
+Current state: all eight screenshots (light and dark) are real screenshots (English UI,
+2720 × 1660 px, demo projects `client.test`, `shop.test`, `blog.test`).
+`hafen-app.png` is the old German placeholder; keep it.
 
 ## How to take them
 
