@@ -30,7 +30,9 @@
   try { if (new URLSearchParams(location.search).has('static')) d.classList.add('static'); } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="preload" href="fonts/unna-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -961,7 +963,7 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
       <li><a href="#ports">Ports</a></li>
       <li><a href="#top">Top ↑</a></li>
     </ul>
-    <p class="footer-note">Caddy, PHP, MySQL, MariaDB, Apache, Adminer, Mailpit, Xdebug and Homebrew are projects of their respective owners. This page loads no fonts, scripts or trackers from elsewhere.</p>
+    <p class="footer-note">Caddy, PHP, MySQL, MariaDB, Apache, Adminer, Mailpit, Xdebug and Homebrew are projects of their respective owners. This page loads no fonts, scripts or trackers from elsewhere — its typefaces, Unna and Inter (SIL Open Font License), are served from this site.</p>
   </div>
 </footer>
 

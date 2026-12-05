@@ -1,13 +1,63 @@
 /* ==========================================================================
    Hafen — one-pager
    Hand-set system: paper & ink, one navy, one signal colour, hairlines.
-   No webfonts, no gradients used as decoration, no external requests.
+   Fonts are self-hosted (fonts/), no gradients used as decoration, no external requests.
    ========================================================================== */
+
+/* ---------- Self-hosted fonts (SIL OFL 1.1, see fonts/OFL-Unna.txt and fonts/OFL-Inter.txt) --------- */
+@font-face {
+  font-family: "Unna";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/unna-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Unna";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/unna-latin-400-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Unna";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/unna-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Unna";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/unna-latin-700-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter-latin-var.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter-latin-var-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 
 /* ---------- Tokens ---------------------------------------------------- */
 :root {
-  --serif: ui-serif, "New York", "Iowan Old Style", Charter, "Bitstream Charter", Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Unna", ui-serif, Georgia, serif;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
   --maxw: 1320px;
@@ -99,6 +149,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 400 17px/1.58 var(--sans);
+  font-optical-sizing: auto;
   font-feature-settings: "kern", "liga";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -179,7 +230,7 @@ code.inline { white-space: nowrap; }
 }
 .brand img { width: 28px; height: 28px; }
 .brand-word {
-  font: 500 22px/1 var(--serif);
+  font: 400 24px/1.05 var(--serif);
   letter-spacing: -0.01em;
 }
 
@@ -255,13 +306,13 @@ code.inline { white-space: nowrap; }
 .display em { font-style: italic; color: var(--navy); letter-spacing: -0.04em; }
 
 .h2 {
-  font: 400 clamp(2.15rem, 4.3vw, 3.9rem)/1.02 var(--serif);
+  font: 400 clamp(2.35rem, 4.7vw, 4.25rem)/1.06 var(--serif);
   letter-spacing: -0.028em;
   text-wrap: balance;
   max-width: 17ch;
 }
 .h3 {
-  font: 500 clamp(1.35rem, 1.9vw, 1.65rem)/1.15 var(--serif);
+  font: 700 clamp(1.5rem, 2.1vw, 1.8rem)/1.15 var(--serif);
   letter-spacing: -0.012em;
 }
 .lead {
@@ -576,7 +627,7 @@ th { text-align: left; font-weight: inherit; }
 }
 .bom .pos { width: 4.2rem; font-size: 12px; color: var(--navy); font-weight: 600; }
 .bom tbody th {
-  font: 400 1.32rem/1.2 var(--serif);
+  font: 400 1.45rem/1.2 var(--serif);
   letter-spacing: -0.01em;
   width: 15rem;
   white-space: nowrap;
@@ -633,7 +684,7 @@ th { text-align: left; font-weight: inherit; }
 .chrome { fill: none; stroke: var(--ink-3); }
 .seal { fill: none; stroke: var(--navy); stroke-width: 1.25; }
 .lbl { font: 500 15px var(--sans); fill: var(--ink); letter-spacing: -0.005em; }
-.lbl.big { font: 400 32px var(--serif); letter-spacing: -0.02em; }
+.lbl.big { font: 400 35px var(--serif); letter-spacing: -0.02em; }
 .lbl-mono { font: 400 11.5px var(--mono); fill: var(--ink-2); }
 .lbl-mono.strong { fill: var(--ink); font-weight: 600; }
 .lbl-mono.tiny { font-size: 10px; fill: var(--navy); font-weight: 600; letter-spacing: 0.08em; }
@@ -807,7 +858,7 @@ th { text-align: left; font-weight: inherit; }
   border-bottom: 1px solid var(--rule-strong);
 }
 .compare tbody tr { border-bottom: 1px solid var(--rule); }
-.compare tbody th { font: 400 1.32rem/1.2 var(--serif); padding: 18px 20px 18px 0; width: 42%; letter-spacing: -0.01em; }
+.compare tbody th { font: 400 1.45rem/1.2 var(--serif); padding: 18px 20px 18px 0; width: 42%; letter-spacing: -0.01em; }
 .compare td { padding: 18px 0; color: var(--ink-2); }
 .compare tr.us { border-bottom: 1px solid var(--rule-strong); }
 .compare tr.us th { font-style: italic; color: var(--navy); font-size: 1.6rem; }
