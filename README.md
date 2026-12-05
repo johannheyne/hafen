@@ -179,4 +179,4 @@ Contributions are welcome. Please open an issue to discuss larger changes first.
 
 ## License
 
-License: TBD.
+Hafen is released under the [MIT License](LICENSE).
