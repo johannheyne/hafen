@@ -55,10 +55,12 @@ For distribution to other Macs you need a paid Apple Developer account with a "D
 xcrun notarytool store-credentials hafen-notary --apple-id <apple-id> --team-id <TEAMID> --password <app-specific-password>
 
 SIGN_IDENTITY="Developer ID Application: Name (TEAMID)" NOTARY_PROFILE=hafen-notary \
-VERSION=1.1 BUILD_NUMBER=2 ./scripts/build-app.sh   # -> build/Hafen.app (stapled) + build/Hafen.zip
+VERSION=1.1 BUILD_NUMBER=2 ./scripts/build-app.sh   # -> build/Hafen.app (stapled) + build/Hafen.dmg (notarized, stapled)
 ```
 
 - `SIGN_IDENTITY` alone signs with the Hardened Runtime without notarizing; `NOTARY_PROFILE` only works together with it.
+- `DMG=1` additionally builds `build/Hafen.dmg` (app plus an Applications shortcut) without notarizing, e.g. for a local test DMG. With `NOTARY_PROFILE` the DMG is always built, signed, notarized and stapled.
+- To publish: attach `Hafen.dmg` under exactly that filename to a published (not draft, not pre-release) GitHub release, so the website link `/releases/latest/download/Hafen.dmg` works.
 - `VERSION` and `BUILD_NUMBER` are optional (defaults: 1.0 / 1).
 - Without these variables the app is signed ad hoc: it runs only on the Mac that built it, or on other Macs after right-click -> "Open".
 

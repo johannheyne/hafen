@@ -5,7 +5,9 @@
 #   SIGN_IDENTITY   Developer-ID-Identität, z. B. "Developer ID Application: Name (TEAMID)".
 #                   Ohne: Ad-hoc-Signatur (startet nur auf diesem Mac bzw. per Rechtsklick → Öffnen).
 #   NOTARY_PROFILE  Keychain-Profil von `xcrun notarytool store-credentials` (nur mit SIGN_IDENTITY).
-#                   Notarisiert, stapelt das Ticket und erzeugt build/Hafen.zip zum Verteilen.
+#                   Notarisiert die App, stapelt das Ticket und erzeugt das notarisierte build/Hafen.dmg zum Verteilen.
+#   DMG             Auf 1 setzen, um auch ohne NOTARY_PROFILE build/Hafen.dmg zu erzeugen (z. B. lokales Test-DMG;
+#                   mit SIGN_IDENTITY signiert, sonst nur Ad-hoc-Signatur der App, ohne Notarisierung).
 #   VERSION         CFBundleShortVersionString (Standard: 1.0)
 #   BUILD_NUMBER    CFBundleVersion (Standard: 1)
 set -euo pipefail
@@ -13,6 +15,7 @@ cd "$(dirname "$0")/.."
 
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+DMG="${DMG:-}"
 VERSION="${VERSION:-1.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 
@@ -30,7 +33,9 @@ if [ -n "$SIGN_IDENTITY" ] && ! security find-identity -v -p codesigning | grep 
 fi
 
 APP="build/Hafen.app"
-ZIP="build/Hafen.zip"
+ZIP="build/Hafen-notarize.zip"   # nur temporär als Upload für die Notarisierung
+DMG_FILE="build/Hafen.dmg"
+DMG_STAGING="build/dmg-staging"
 # Universal Binary (Apple Silicon + Intel); benötigt Xcode (nicht nur die Command Line Tools).
 ARCHS=(--arch arm64 --arch x86_64)
 # SwiftPM linkt über clang mit --sysroot; daraus liest clang die SDK-Version nicht und trägt sonst die
@@ -41,7 +46,7 @@ BUILD_FLAGS=("${ARCHS[@]}" -Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -
 swift build -c release "${BUILD_FLAGS[@]}"
 
 BIN="$(swift build -c release "${BUILD_FLAGS[@]}" --show-bin-path)/Hafen"
-rm -rf "$APP" "$ZIP"
+rm -rf "$APP" "$ZIP" "$DMG_FILE" "$DMG_STAGING" build/Hafen.zip
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Hafen"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
@@ -87,25 +92,50 @@ else
 fi
 codesign --verify --deep --strict --verbose=2 "$APP"
 
-if [ -n "$NOTARY_PROFILE" ]; then
-    echo "→ Notarisierung (kann einige Minuten dauern) …"
-    ditto -c -k --keepParent "$APP" "$ZIP"
-    NOTARY_OUT="$(xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1)" || true
-    echo "$NOTARY_OUT"
-    if ! grep -q "status: Accepted" <<<"$NOTARY_OUT"; then
-        SUBMISSION_ID="$(awk '/^ *id:/ { print $2; exit }' <<<"$NOTARY_OUT")"
-        echo "Fehler: Notarisierung fehlgeschlagen." >&2
+# Reicht eine Datei zur Notarisierung ein und bricht bei Fehler ab ($2 wird dann gelöscht, falls angegeben).
+notarize() {
+    local FILE="$1" CLEANUP="${2:-}" OUT SUBMISSION_ID
+    OUT="$(xcrun notarytool submit "$FILE" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1)" || true
+    echo "$OUT"
+    if ! grep -q "status: Accepted" <<<"$OUT"; then
+        SUBMISSION_ID="$(awk '/^ *id:/ { print $2; exit }' <<<"$OUT")"
+        echo "Fehler: Notarisierung von $FILE fehlgeschlagen." >&2
         if [ -n "$SUBMISSION_ID" ]; then
             echo "       Details: xcrun notarytool log $SUBMISSION_ID --keychain-profile \"$NOTARY_PROFILE\"" >&2
         fi
         rm -f "$ZIP"
+        [ -n "$CLEANUP" ] && rm -f "$CLEANUP"
         exit 1
     fi
+}
+
+if [ -n "$NOTARY_PROFILE" ]; then
+    echo "→ Notarisierung der App (kann einige Minuten dauern) …"
+    # Das ZIP dient nur als Upload; danach wird es gelöscht.
+    ditto -c -k --keepParent "$APP" "$ZIP"
+    notarize "$ZIP"
+    rm -f "$ZIP"
     xcrun stapler staple "$APP"
     xcrun stapler validate "$APP"
-    # Nach dem Stapeln neu zippen, damit das Ticket im verteilten Archiv enthalten ist.
-    rm -f "$ZIP"
-    ditto -c -k --keepParent "$APP" "$ZIP"
+fi
+
+if [ -n "$NOTARY_PROFILE" ] || [ "$DMG" = "1" ]; then
+    # DMG aus der (gestapelten) App: App + Verknüpfung auf /Applications
+    rm -rf "$DMG_STAGING"
+    mkdir -p "$DMG_STAGING"
+    ditto "$APP" "$DMG_STAGING/Hafen.app"
+    ln -s /Applications "$DMG_STAGING/Applications"
+    hdiutil create -volname Hafen -srcfolder "$DMG_STAGING" -ov -format UDZO "$DMG_FILE"
+    rm -rf "$DMG_STAGING"
+    if [ -n "$SIGN_IDENTITY" ]; then
+        codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG_FILE"
+    fi
+    if [ -n "$NOTARY_PROFILE" ]; then
+        echo "→ Notarisierung des DMG (kann einige Minuten dauern) …"
+        notarize "$DMG_FILE" "$DMG_FILE"
+        xcrun stapler staple "$DMG_FILE"
+        xcrun stapler validate "$DMG_FILE"
+    fi
 fi
 
 if [ -n "$SIGN_IDENTITY" ]; then
@@ -114,5 +144,11 @@ if [ -n "$SIGN_IDENTITY" ]; then
 fi
 
 echo "✓ $APP gebaut (Version $VERSION, Build $BUILD_NUMBER)"
-[ -f "$ZIP" ] && echo "✓ $ZIP notarisiert und bereit zum Verteilen"
+if [ -f "$DMG_FILE" ]; then
+    if [ -n "$NOTARY_PROFILE" ]; then
+        echo "✓ $DMG_FILE notarisiert und bereit zum Verteilen"
+    else
+        echo "✓ $DMG_FILE erstellt (nicht notarisiert)"
+    fi
+fi
 exit 0
