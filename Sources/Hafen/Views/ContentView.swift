@@ -1,0 +1,683 @@
+import SwiftUI
+
+enum EditorMode: Identifiable {
+    /// Neues Projekt, optional direkt in einem Ordner.
+    case new(group: String?)
+    case edit(Project)
+    var id: String {
+        switch self {
+        case .new: return "new"
+        case .edit(let p): return p.id.uuidString
+        }
+    }
+}
+
+/// Eingabe eines Ordnernamens (neuer Ordner für ein Projekt – optional als Unterordner – oder Umbenennen).
+enum FolderPrompt {
+    case new(Project.ID, parent: String?)
+    case rename(String)
+}
+
+struct ContentView: View {
+    @EnvironmentObject var engine: Engine
+    @Environment(\.openWindow) private var openWindow
+    /// Rechts angezeigtes Projekt (nil = Übersicht).
+    @State private var selection: Project.ID?
+    /// Zuletzt angezeigtes Projekt über Neustarts hinweg (UUID-String, leer = Übersicht).
+    @AppStorage("selectedProject") private var storedSelection = ""
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var editor: EditorMode?
+    @State private var showWPressImport = false
+    @State private var showSetup = false
+    @State private var searchText = ""
+    @FocusState private var searchFocused: Bool
+    @State private var folderPrompt: FolderPrompt?
+    @State private var folderName = ""
+    /// Eingeklappte Ordner (zeilenweise gespeichert).
+    @AppStorage("collapsedGroups") private var collapsedGroupsRaw = ""
+
+    /// Suche in Name, Domains, Ordner, Datenbank und PHP-Version (mehrere Begriffe = alle müssen passen).
+    private var filteredProjects: [Project] {
+        let terms = searchText.lowercased().split(separator: " ").map(String.init)
+        guard !terms.isEmpty else { return engine.projects }
+        return engine.projects.filter { p in
+            let haystack = ([p.name, p.documentRoot, "php \(p.phpVersion)", p.phpVersion, p.backend.displayName, p.database?.name ?? "", p.group ?? ""] + p.domains)
+                .joined(separator: " ").lowercased()
+            return terms.allSatisfy { haystack.contains($0) }
+        }
+    }
+
+    /// Ordner je Projekt („Ohne Ordner“ als eigener Schlüssel).
+    private var groupAssignment: [Project.ID: String] {
+        Dictionary(uniqueKeysWithValues: engine.projects.map { ($0.id, $0.group ?? Self.ungroupedKey) })
+    }
+
+    private var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    private var collapsedGroups: Set<String> {
+        Set(collapsedGroupsRaw.split(separator: "\n").map(String.init))
+    }
+
+    private func setCollapsed(_ group: String, _ collapsed: Bool) {
+        var set = collapsedGroups
+        if collapsed { set.insert(group) } else { set.remove(group) }
+        collapsedGroupsRaw = set.sorted().joined(separator: "\n")
+    }
+
+    /// Beim Suchen sind alle Ordner aufgeklappt.
+    private func expanded(_ group: String) -> Binding<Bool> {
+        Binding(get: { isSearching || !collapsedGroups.contains(group) },
+                set: { if !isSearching { setCollapsed(group, !$0) } })
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button {
+                withAnimation { columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly }
+            } label: {
+                Label("Toggle Sidebar", systemImage: "sidebar.left")
+            }
+            .labelStyle(.iconOnly)
+            .help("Show or hide the sidebar")
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Group {
+            if let busy = engine.busy {
+                ProgressView().controlSize(.small)
+                Text(busy).font(.appCallout).foregroundStyle(.secondary)
+            }
+            Button {
+                Task { engine.isRunning ? await engine.stopAll() : await engine.startAll() }
+            } label: {
+                Label(engine.isRunning ? "Stop" : "Start",
+                      systemImage: engine.isRunning ? "stop.fill" : "play.fill")
+            }
+            .disabled(engine.busy != nil)
+            .help(engine.isRunning ? "Stop all servers" : "Start all servers")
+            .buttonStyle(.automatic)
+
+            actionButton(.databases)
+            if MainAction.mail.isAvailable(engine) { actionButton(.mail) }
+            actionButton(.newProject)
+            actionButton(.importWordPress)
+            actionButton(.logs)
+            actionButton(.setup)
+            Button { openWindow(id: HelpWindow.id) } label: { Label("Help", systemImage: "questionmark.circle") }
+                .help("Open Hafen Help")
+                .buttonStyle(.automatic)
+            }
+            .labelStyle(.iconOnly)
+        }
+    }
+
+    /// Toolbar-Button einer gemeinsamen Aktion (Titel, Symbol, Hinweis und Freigabe aus `MainAction`).
+    private func actionButton(_ action: MainAction) -> some View {
+        Button { perform(action) } label: {
+            if action == .setup {
+                Label(action.title, systemImage: action.systemImage(engine))
+                    .foregroundStyle(action.tint(engine) ?? Color.primary)
+            } else {
+                Label(action.title, systemImage: action.systemImage(engine))
+            }
+        }
+        .disabled(action.isDisabled(engine))
+        .help(action.help(engine))
+        .buttonStyle(.automatic)
+    }
+
+    /// Führt eine Aktion aus Toolbar oder Übersicht aus.
+    private func perform(_ action: MainAction) {
+        switch action {
+        case .newProject: editor = .new(group: nil)
+        case .importWordPress: showWPressImport = true
+        case .databases: engine.openDatabase(nil)
+        case .mail: engine.openMailpit()
+        case .logs: openWindow(id: "logs")
+        case .setup: showSetup = true
+        }
+    }
+
+    /// Auswahl der Liste: die Übersicht steht für „kein Projekt“.
+    private var listSelection: Binding<SidebarItem?> {
+        Binding(get: { selection.map(SidebarItem.project) ?? .overview },
+                set: { item in
+                    if case .project(let id) = item { selection = id } else { selection = nil }
+                })
+    }
+
+    var body: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            sidebar
+                .overlay {
+                    if engine.projects.isEmpty {
+                        ContentUnavailableView("No Projects", systemImage: "globe",
+                                               description: Text("Click “+” to add a project."))
+                    } else if filteredProjects.isEmpty {
+                        ContentUnavailableView.search(text: searchText)
+                    }
+                }
+                .onExitCommand { selection = nil }   // Esc in der Liste: zurück zur Übersicht
+                .safeAreaInset(edge: .top, spacing: 0) { sidebarSearchBar }
+                .safeAreaInset(edge: .bottom) { ServiceStatusView().padding(10) }
+                .navigationSplitViewColumnWidth(min: 240, ideal: 280)
+                .toolbar(removing: .sidebarToggle)
+        } detail: {
+            if let id = selection, let project = engine.projects.first(where: { $0.id == id }) {
+                ProjectDetailView(project: project, onEdit: { editor = .edit(project) })
+            } else {
+                OverviewView(perform: perform)
+            }
+        }
+        .toolbar { toolbarContent }
+        .sheet(item: $editor) { mode in
+            ProjectEditorSheet(mode: mode) { saved in selection = saved.id }
+                .environmentObject(engine)
+                .appStyle()
+        }
+        .sheet(isPresented: $showWPressImport) {
+            WPressImportSheet { imported in selection = imported.id }
+                .environmentObject(engine)
+                .appStyle()
+        }
+        .sheet(isPresented: $showSetup) {
+            SetupView().environmentObject(engine).appStyle()
+        }
+        .alert(folderPromptTitle, isPresented: Binding(get: { folderPrompt != nil },
+                                                       set: { if !$0 { folderPrompt = nil } })) {
+            TextField("Name", text: $folderName)
+            Button("Cancel", role: .cancel) {}
+            Button(folderPromptAction, action: commitFolderPrompt)
+        } message: {
+            if case .new = folderPrompt { Text("Separate subfolders with “/”, e.g. Clients/Agency") }
+        }
+        // Während die Einrichtung offen ist, zeigt sie den Fehler selbst (ein Alert hier läge verdeckt dahinter).
+        .alert("Error", isPresented: Binding(get: { engine.errorMessage != nil && !showSetup },
+                                               set: { if !$0 { engine.errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(engine.errorMessage ?? "")
+        }
+        .onChange(of: groupAssignment) { old, new in
+            // Wird ein Projekt in einen zugeklappten Ordner verschoben, diesen samt übergeordneten Ordnern aufklappen.
+            for (id, group) in new where old[id] != nil && old[id] != group {
+                let paths = group == Self.ungroupedKey ? [group] : ProjectRules.groupPathWithAncestors(group)
+                for path in paths where collapsedGroups.contains(path) { setCollapsed(path, false) }
+            }
+        }
+        .onAppear {
+            // Fehlende Komponenten erst nach dem ersten Umgebungs-Scan beurteilen – vorher gilt alles als
+            // „nicht installiert“, und die Einrichtung würde bei jedem Start kurz aufgehen.
+            if engine.interruptedTask != nil || (engine.environmentScanned && !engine.setupComplete) { showSetup = true }
+            selection = SidebarItem.restoredSelection(storedSelection, in: engine.projects)
+        }
+        .onChange(of: selection) { _, new in storedSelection = SidebarItem.storedValue(new) }
+        .onChange(of: engine.projects.map(\.id)) { _, ids in
+            // Gelöschtes Projekt: zurück zur Übersicht.
+            if let id = selection, !ids.contains(id) { selection = nil }
+        }
+        .onChange(of: engine.environmentScanned) { _, scanned in
+            if scanned && !engine.setupComplete { showSetup = true }
+        }
+    }
+}
+
+// MARK: - Seitenleiste mit Ordnern
+
+extension ContentView {
+    /// Breite einer Symbolspalte (Pfeil, Ordnersymbol, Statuspunkt) und Abstand zwischen den Spalten.
+    static let iconSlot: CGFloat = 16
+    static let slotSpacing: CGFloat = 10
+    /// Einrückung je Verschachtelungsebene: genau eine Symbolspalte, damit der Pfeil einer Ebene
+    /// unter dem Ordnersymbol der Ebene darüber steht.
+    private static let indent: CGFloat = iconSlot + slotSpacing
+    /// Zeilen sind in der Liste von sich aus weiter eingerückt als Abschnittsüberschriften;
+    /// dieser Versatz wird bei der Einrückung abgezogen.
+    private static let rowInset: CGFloat = 0
+    /// Rechter Abstand der Abschnittsüberschriften, damit ihr rechter Rand mit dem der Listenzeilen fluchtet.
+    private static let headerTrailing: CGFloat = 14
+    /// Präfix für gezogene Ordner (Projekte werden als UUID-String gezogen).
+    private static let folderDragPrefix = "hafen-ordner:"
+
+    /// Eigenes Suchfeld mit Menü „Neu / Import“ daneben (statt `.searchable`, das nur das Feld platzieren kann).
+    private var sidebarSearchBar: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 4) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search projects", text: $searchText)
+                    .textFieldStyle(.plain)
+                    .focused($searchFocused)
+                    .onExitCommand { if searchText.isEmpty { searchFocused = false } else { searchText = "" } }
+                if !searchText.isEmpty {
+                    Button { searchText = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Clear search")
+                }
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 7).fill(.quaternary.opacity(0.6)))
+            .background(Button("") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).hidden())
+
+            Menu {
+                ForEach([MainAction.newProject, .importWordPress], id: \.self) { action in
+                    Button { perform(action) } label: {
+                        Label(action.title, systemImage: action.systemImage(engine))
+                    }
+                    .disabled(action.isDisabled(engine))
+                }
+            } label: {
+                Image(systemName: "plus")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Add or import a project")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+    }
+
+    private var sidebar: some View {
+        let projects = filteredProjects
+        let groups = isSearching
+            ? engine.groups.filter { g in projects.contains { ProjectRules.isGroup($0.group, inside: g) } }
+            : engine.groups
+        let ungrouped = projects.filter { $0.group == nil }
+        return List(selection: listSelection) {
+            Label("Overview", systemImage: "house")
+                .fontWeight(.medium)
+                .padding(.vertical, 4)
+                .tag(SidebarItem.overview)
+                .help("Show the overview (or press Esc in the list)")
+            ForEach(groups.filter { ProjectRules.parentGroup($0) == nil }, id: \.self) { group in
+                let isOpen = expanded(group)
+                Section {
+                    if isOpen.wrappedValue {
+                        folderContents(group, projects: projects, groups: groups)
+                    }
+                } header: {
+                    folderLabel(group, projects: projects, isOpen: isOpen)
+                        .font(.system(size: 15, weight: .semibold))
+                        .padding(.vertical, 6)
+                        .padding(.trailing, Self.headerTrailing)
+                }
+                .collapsible(false)
+            }
+            if groups.isEmpty {
+                ForEach(ungrouped) { row($0, depth: 0, chevronSlot: false) }
+            } else if !isSearching || !ungrouped.isEmpty {
+                let isOpen = expanded(Self.ungroupedKey)
+                Section {
+                    if isOpen.wrappedValue {
+                        ForEach(ungrouped) { row($0, depth: 1) }
+                    }
+                } header: {
+                    HStack(spacing: 8) {
+                        HStack(spacing: Self.slotSpacing) {
+                            chevron(isOpen.wrappedValue)
+                            Image(systemName: "tray").frame(width: Self.iconSlot)
+                            Text("No Folder")
+                        }
+                        Spacer()
+                        Text("\(ungrouped.count)").monospacedDigit().foregroundStyle(.tertiary)
+                    }
+                    .font(.system(size: 15, weight: .semibold))
+                    .padding(.vertical, 6)
+                    .padding(.trailing, Self.headerTrailing)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.15)) { isOpen.wrappedValue.toggle() }
+                    }
+                    .dropDestination(for: String.self) { items, _ in drop(items, into: nil) }
+                    .help("Drag projects or folders here to move them to the top level")
+                }
+                .collapsible(false)
+            }
+        }
+    }
+
+    /// Inhalt eines Ordners: zuerst die Unterordner (rekursiv), dann die Projekte direkt darin.
+    private func folderContents(_ group: String, projects: [Project], groups: [String]) -> AnyView {
+        let depth = ProjectRules.groupDepth(group)
+        let subgroups = groups.filter { ProjectRules.parentGroup($0) == group }
+        let members = projects.filter { $0.group == group }
+        return AnyView(Group {
+            ForEach(subgroups, id: \.self) { sub in
+                let isOpen = expanded(sub)
+                folderLabel(sub, projects: projects, isOpen: isOpen)
+                    .font(.system(size: 14, weight: .semibold))
+                    .padding(.leading, inset(depth + 1))
+                    .padding(.vertical, 3)
+                if isOpen.wrappedValue {
+                    folderContents(sub, projects: projects, groups: groups)
+                }
+            }
+            // Projekte stehen auf derselben Ebene wie die Unterordner, eine Stufe tiefer als der Ordner.
+            ForEach(members) { row($0, depth: depth + 1) }
+        })
+    }
+
+    /// Kopfzeile eines Ordners (oberste Ebene als Abschnittsüberschrift, Unterordner als Zeile).
+    private func folderLabel(_ group: String, projects: [Project], isOpen: Binding<Bool>) -> some View {
+        HStack(spacing: 8) {
+            HStack(spacing: Self.slotSpacing) {
+                chevron(isOpen.wrappedValue)
+                Image(systemName: "folder").frame(width: Self.iconSlot)
+                Text(ProjectRules.groupName(group))
+            }
+            Spacer()
+            StartWithAllBadge(included: engine.settings.groupStartsWithAll(group),
+                              subject: String(localized: "The projects in this folder"))
+            Text("\(projects.filter { ProjectRules.isGroup($0.group, inside: group) }.count)")
+                .monospacedDigit().foregroundStyle(.tertiary)
+            groupRunButton(group)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.easeInOut(duration: 0.15)) { isOpen.wrappedValue.toggle() }
+        }
+        .draggable(Self.folderDragPrefix + group)
+        .dropDestination(for: String.self) { items, _ in drop(items, into: group) }
+        .contextMenu { groupMenu(group) }
+        .help("Drag projects or folders here to move them into “\(ProjectRules.groupName(group))”")
+    }
+
+    @ViewBuilder
+    private func groupMenu(_ group: String) -> some View {
+        let parent = ProjectRules.parentGroup(group)
+        if groupIsServed(group) {
+            Button("Stop Folder") { Task { await engine.stopGroup(group) } }
+        } else {
+            Button("Start Folder") { Task { await engine.startGroup(group) } }
+                .disabled(!groupCanStart(group))
+        }
+        StartWithAllPicker(selection: Binding(
+            get: { engine.settings.groupStartWithAll[group] },
+            set: { engine.setGroupStartWithAll(group, $0) }),
+                           inherited: engine.settings.groupStartsWithAll(parent),
+                           inheritedFrom: engine.settings.groupStartSourceLabel(parent))
+        Divider()
+        Button("New Project in This Folder…") { editor = .new(group: group) }
+        Divider()
+        Button("Rename…") { folderName = ProjectRules.groupName(group); folderPrompt = .rename(group) }
+        Menu("Move To") {
+            Button("Top Level") { moveGroup(group, into: nil) }
+                .disabled(parent == nil)
+            let targets = engine.groups.filter { !ProjectRules.isGroup($0, inside: group) && $0 != parent }
+            if !targets.isEmpty { Divider() }
+            ForEach(targets, id: \.self) { target in
+                Button(ProjectRules.groupDisplayName(target)) { moveGroup(group, into: target) }
+            }
+        }
+        Button("Dissolve Folder") {
+            engine.dissolveGroup(group)
+            remapCollapsed { $0 == group ? nil : ProjectRules.groupAfterDissolving($0, group) }
+        }
+    }
+
+    /// Schlüssel für den Auf-/Zuklapp-Zustand von „Ohne Ordner“ (kein gültiger Ordnername).
+    static let ungroupedKey = "\u{1}ohne-ordner"
+
+    private func chevron(_ open: Bool) -> some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 12, weight: .semibold))
+            .rotationEffect(.degrees(open ? 90 : 0))
+            .frame(width: Self.iconSlot)
+            .foregroundStyle(.secondary)
+    }
+
+    /// Mindestens ein Projekt des Ordners (einschließlich Unterordnern) wird ausgeliefert.
+    private func groupIsServed(_ group: String) -> Bool {
+        engine.projects(inGroup: group).contains { engine.isServed($0) }
+    }
+
+    private func groupCanStart(_ group: String) -> Bool {
+        engine.busy == nil && engine.projects(inGroup: group).contains { $0.enabled }
+    }
+
+    private func groupRunButton(_ group: String) -> some View {
+        let served = groupIsServed(group)
+        let name = ProjectRules.groupName(group)
+        return Button {
+            Task { served ? await engine.stopGroup(group) : await engine.startGroup(group) }
+        } label: {
+            Image(systemName: served ? "stop.fill" : "play.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(served ? Color.green : Color.secondary)
+        }
+        .buttonStyle(.borderless)
+        .disabled(engine.busy != nil || (!served && !groupCanStart(group)))
+        .help(served ? "Stop only the projects in “\(name)”" : "Start only the projects in “\(name)”")
+        // Das Symbol hat seitlichen Weißraum; so schließt das Quadrat bündig mit den Kapseln der Projektzeilen ab.
+        .padding(.trailing, -2)
+    }
+
+    /// Linker Abstand einer Zeile auf der gegebenen Ebene (0 = oberste Ebene).
+    private func inset(_ depth: Int) -> CGFloat {
+        max(CGFloat(depth) * Self.indent - Self.rowInset, 0)
+    }
+
+    /// Projektzeile; `chevronSlot` hält links eine leere Pfeilspalte frei, damit Statuspunkt und Name
+    /// unter Ordnersymbol und Ordnername derselben Ebene stehen.
+    private func row(_ project: Project, depth: Int, chevronSlot: Bool = true) -> some View {
+        ProjectRow(project: project, chevronSlot: chevronSlot)
+            .padding(.leading, inset(depth))
+            .tag(SidebarItem.project(project.id))
+            .draggable(project.id.uuidString)
+            .dropDestination(for: String.self) { items, _ in drop(items, into: project.group) }
+            .contextMenu { folderMenu(for: project) }
+    }
+
+    @ViewBuilder
+    private func folderMenu(for project: Project) -> some View {
+        if engine.isServed(project) {
+            Button("Stop Project") { Task { await engine.stop(project) } }
+                .disabled(engine.busy != nil)
+        } else {
+            Button("Start Project") { Task { await engine.start(project) } }
+                .disabled(engine.busy != nil || !project.enabled)
+        }
+        StartWithAllPicker(selection: Binding(get: { project.startWithAll },
+                                              set: { engine.setStartWithAll(project, $0) }),
+                           inherited: engine.settings.groupStartsWithAll(project.group),
+                           inheritedFrom: engine.settings.groupStartSourceLabel(project.group))
+            .disabled(!project.enabled)
+        Divider()
+        Menu("Move to Folder") {
+            ForEach(engine.groups, id: \.self) { group in
+                Button(ProjectRules.groupDisplayName(group)) { engine.move([project.id], toGroup: group) }
+                    .disabled(project.group == group)
+            }
+            if !engine.groups.isEmpty { Divider() }
+            Button("New Folder…") { folderName = ""; folderPrompt = .new(project.id, parent: nil) }
+            if let group = project.group {
+                Button("New Subfolder in “\(ProjectRules.groupName(group))”…") {
+                    folderName = ""; folderPrompt = .new(project.id, parent: group)
+                }
+            }
+        }
+        if project.group != nil {
+            Button("Remove from Folder") { engine.move([project.id], toGroup: nil) }
+        }
+        Divider()
+        Button("Edit…") { editor = .edit(project) }
+    }
+
+    /// Abgelegte Projekte bzw. Ordner in einen Ordner verschieben (nil = oberste Ebene / ohne Ordner).
+    private func drop(_ items: [String], into group: String?) -> Bool {
+        var handled = false
+        for item in items where item.hasPrefix(Self.folderDragPrefix) {
+            let folder = String(item.dropFirst(Self.folderDragPrefix.count))
+            guard engine.groups.contains(folder), ProjectRules.parentGroup(folder) != group,
+                  !(group.map { ProjectRules.isGroup($0, inside: folder) } ?? false) else { continue }
+            moveGroup(folder, into: group)
+            handled = true
+        }
+        let ids = items.compactMap(UUID.init(uuidString:))
+            .filter { id in engine.projects.contains { $0.id == id && $0.group != group } }
+        if !ids.isEmpty {
+            engine.move(ids, toGroup: group)
+            handled = true
+        }
+        return handled
+    }
+
+    private func moveGroup(_ group: String, into parent: String?) {
+        guard let moved = engine.moveGroup(group, into: parent), moved != group else { return }
+        remapCollapsed { ProjectRules.relocatedGroup($0, from: group, to: moved) }
+        if let parent { for path in ProjectRules.groupPathWithAncestors(parent) { setCollapsed(path, false) } }
+    }
+
+    /// Gemerkten Auf-/Zuklapp-Zustand an geänderte Ordnerpfade anpassen (nil = Eintrag entfällt).
+    private func remapCollapsed(_ transform: (String) -> String?) {
+        let updated = collapsedGroups.compactMap { $0 == Self.ungroupedKey ? $0 : transform($0) }
+        collapsedGroupsRaw = Set(updated).sorted().joined(separator: "\n")
+    }
+
+    private var folderPromptTitle: String {
+        switch folderPrompt {
+        case .rename(let old): return String(localized: "Rename folder “\(ProjectRules.groupName(old))”")
+        case .new(_, let parent?): return String(localized: "New subfolder in “\(ProjectRules.groupName(parent))”")
+        default: return String(localized: "New Folder")
+        }
+    }
+
+    private var folderPromptAction: String {
+        if case .rename = folderPrompt { return String(localized: "Rename") }
+        return String(localized: "Create")
+    }
+
+    private func commitFolderPrompt() {
+        let name = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, let prompt = folderPrompt else { return }
+        switch prompt {
+        case .new(let id, let parent):
+            engine.move([id], toGroup: parent.map { $0 + String(ProjectRules.groupSeparator) + name } ?? name)
+        case .rename(let old):
+            guard let renamed = engine.renameGroup(old, to: name), renamed != old else { return }
+            remapCollapsed { ProjectRules.relocatedGroup($0, from: old, to: renamed) }
+        }
+    }
+}
+
+struct ProjectRow: View {
+    @EnvironmentObject var engine: Engine
+    let project: Project
+    var chevronSlot = false
+
+    private var statusColor: Color {
+        if !project.enabled { return .gray }
+        if engine.phpInstalled[project.phpVersion] == nil { return .orange }
+        return engine.isServed(project) ? .green : .secondary.opacity(0.4)
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(alignment: .top, spacing: ContentView.slotSpacing) {
+                if chevronSlot { Color.clear.frame(width: ContentView.iconSlot, height: 1) }
+                Circle().fill(statusColor).frame(width: 11, height: 11)
+                    .frame(width: ContentView.iconSlot, height: 17) // Höhe der ersten Textzeile
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(project.name).fontWeight(.medium)
+                    Text(project.primaryDomain).font(.appCaption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if project.enabled {
+                StartWithAllBadge(included: engine.settings.startsWithAll(project), subject: String(localized: "This project"))
+            }
+            Text(verbatim: project.backend.displayName)
+                .font(.appCaption2)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(.quaternary, in: Capsule())
+            Text("PHP \(engine.phpDisplayVersion(project.phpVersion))")
+                .font(.appCaption2.monospacedDigit())
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(.quaternary, in: Capsule())
+        }
+        .opacity(project.enabled ? 1 : 0.55)
+        .padding(.vertical, 2)
+    }
+}
+
+/// Auswahl, ob ein Projekt bzw. Ordner bei „Alle Server starten“ mitstartet (nil = übernehmen).
+struct StartWithAllPicker: View {
+    @Binding var selection: Bool?
+    /// Wert, der ohne eigene Festlegung gilt.
+    let inherited: Bool
+    /// Woher der übernommene Wert stammt („Ordner“ oder „Grundeinstellung“).
+    let inheritedFrom: String
+
+    var body: some View {
+        let state = inherited ? String(localized: "starts with all") : String(localized: "does not start with all")
+        Picker("On Start All", selection: $selection) {
+            Text("Same as \(inheritedFrom) (\(state))").tag(Bool?.none)
+            Text("Start with all").tag(Bool?.some(true))
+            Text("Don't start with all").tag(Bool?.some(false))
+        }
+        .help("Applies to “Start All Servers” and the automatic start when Hafen opens")
+    }
+}
+
+/// Kennzeichnet Abweichungen von der Grundeinstellung: ausgeschlossen (wenn sonst alles startet)
+/// bzw. ausgewählt (wenn sonst nur Ausgewähltes startet).
+struct StartWithAllBadge: View {
+    @EnvironmentObject var engine: Engine
+    let included: Bool
+    let subject: String
+
+    var body: some View {
+        if included != engine.settings.startAllByDefault {
+            Image(systemName: included ? "bolt.fill" : "bolt.slash")
+                .font(.system(size: 11))
+                .foregroundStyle(included ? Color.accentColor : Color.secondary)
+                .help(included ? "\(subject) starts with “Start All Servers”"
+                               : "\(subject) does not start with “Start All Servers”")
+        }
+    }
+}
+
+struct ServiceStatusView: View {
+    @EnvironmentObject var engine: Engine
+
+    var body: some View {
+        let running = engine.processes.running
+        let names = ["caddy", MySQLService.processName]
+            + (running.contains("apache") || engine.processes.failures["apache"] != nil ? ["apache"] : [])
+            + (engine.mailpitActive ? [MailpitService.processName] : [])
+            + running.filter { $0.hasPrefix("php-") }.sorted()
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(names, id: \.self) { name in
+                HStack(spacing: 6) {
+                    Circle().fill(running.contains(name) ? Color.green : Color.secondary.opacity(0.35))
+                        .frame(width: 9, height: 9)
+                    Text(label(name)).font(.appCaption)
+                    Spacer()
+                }
+            }
+            ForEach(Array(engine.processes.failures.values).sorted(), id: \.self) { msg in
+                Text(msg).font(.appCaption2).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(8)
+        .overlay(alignment: .topTrailing) { HelpButton(.serviceStatus).padding(6) }
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func label(_ name: String) -> String {
+        switch name {
+        case "caddy": return String(localized: "Web server (Caddy :80/:443)")
+        case MySQLService.processName:
+            let dbName = engine.database?.displayName ?? String(localized: "Database")
+            return String(localized: "\(dbName) (:\(engine.settings.mysqlPort))")
+        case MailpitService.processName: return "Mailpit (:\(MailpitService.webPort), SMTP :\(MailpitService.smtpPort))"
+        case "apache": return "Apache"
+        default:
+            let v = String(name.dropFirst(4))
+            let xdebug = engine.xdebugInstalled.contains(v) && engine.isXdebugEnabled(v) ? ", Xdebug" : ""
+            return String(localized: "PHP \(engine.phpDisplayVersion(v)) (FPM :\(PHPService.port(for: v))\(xdebug))")
+        }
+    }
+}

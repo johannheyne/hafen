@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:htdocs}",
+            "name": "Debug Hafen",
+            "target": "Hafen",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Hafen"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:htdocs}",
+            "name": "Release Hafen",
+            "target": "Hafen",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Hafen"
+        }
+    ]
+}

@@ -1,0 +1,264 @@
+import Foundation
+
+extension Engine {
+    // MARK: Projekte
+
+    /// `requireFolder: false`: der Ordner darf noch fehlen (wird z. B. beim WordPress-Import erst angelegt).
+    func validate(_ project: Project, requireFolder: Bool = true) -> String? {
+        if project.name.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Please enter a name.") }
+        if project.domains.isEmpty { return String(localized: "Please enter at least one domain.") }
+        if let bad = project.domains.first(where: { !ProjectRules.isValidDomain($0) }) {
+            return String(localized: "Invalid domain: \(bad) (example: client.test)")
+        }
+        let others = Set(projects.filter { $0.id != project.id }.flatMap(\.servedDomains))
+        if let dup = project.domains.first(where: others.contains) {
+            return String(localized: "The domain \(dup) is already used by another project.")
+        }
+        var isDir: ObjCBool = false
+        if requireFolder, !FileManager.default.fileExists(atPath: project.documentRoot, isDirectory: &isDir) || !isDir.boolValue {
+            return String(localized: "The folder does not exist: \(project.documentRoot)")
+        }
+        if project.phpVersion.isEmpty { return String(localized: "Please choose a PHP version.") }
+        if let error = project.php.validationError { return error }
+        if let db = project.database,
+           let other = projects.first(where: { $0.id != project.id && $0.database?.name == db.name }) {
+            return String(localized: "The database \(db.name) already belongs to the project “\(other.name)”.")
+        }
+        return nil
+    }
+
+    func suggestedDatabase(for name: String) -> DatabaseInfo {
+        var base = ProjectRules.identifier(from: name, maxLength: 40)
+        // Auch Namen nicht zugeordneter Datenbanken meiden – sonst würde eine fremde DB übernommen.
+        let used = Set(projects.compactMap { $0.database?.name } + orphanDatabases.map(\.name))
+        if used.contains(base) {
+            var i = 2
+            while used.contains("\(base)_\(i)") { i += 1 }
+            base = "\(base)_\(i)"
+        }
+        return DatabaseInfo(name: base, user: String(base.prefix(32)), password: ProjectRules.randomPassword())
+    }
+
+    func add(_ project: Project) async -> Bool {
+        var ok = false
+        await perform(String(localized: "Creating project …")) {
+            if let db = project.database {
+                try await startDatabase().createDatabase(db)
+            }
+            projects.append(project)
+            projects.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            try await apply()
+            didAssignDatabase(project.database)
+            ok = true
+        }
+        return ok
+    }
+
+    func update(_ project: Project) async -> Bool {
+        var ok = false
+        await perform(String(localized: "Saving project …")) {
+            guard let index = projects.firstIndex(where: { $0.id == project.id }) else { return }
+            let old = projects[index]
+            if let db = project.database, old.database == nil {
+                try await startDatabase().createDatabase(db)
+            }
+            projects[index] = project
+            try await apply()
+            pruneGroupStartSettings()
+            if old.database == nil { didAssignDatabase(project.database) }
+            ok = true
+        }
+        return ok
+    }
+
+    func delete(_ project: Project, dropDatabase: Bool) async {
+        await perform(String(localized: "Removing project …")) {
+            // Zugangsdaten zuerst merken: Scheitert ein späterer Schritt, bleibt die Datenbank
+            // unter „Nicht zugeordnete Datenbanken“ auffindbar und zuordenbar.
+            if let db = project.database {
+                var detached = ProjectStore.loadDetachedDatabases().filter { $0.name != db.name }
+                detached.append(db)
+                ProjectStore.saveDetachedDatabases(detached)
+            }
+            projects.removeAll { $0.id == project.id }
+            try await apply()
+            pruneGroupStartSettings()
+            // Datenbank erst löschen, wenn das Projekt sicher entfernt ist.
+            guard dropDatabase, let db = project.database else { return }
+            do {
+                try await startDatabase().dropDatabase(db)
+            } catch {
+                throw HafenError(String(localized: "The project was removed, but the database \(db.name) was not deleted: \(error.localizedDescription)\nYou can delete it under Setup → Database → “Unassigned Databases”."))
+            }
+            ProjectStore.saveDetachedDatabases(ProjectStore.loadDetachedDatabases().filter { $0.name != db.name })
+        }
+    }
+
+    // MARK: Nicht zugeordnete Datenbanken
+
+    /// Lädt die Datenbanken, die keinem Projekt zugeordnet sind (startet den Datenbank-Server bei Bedarf).
+    func loadOrphanDatabases() async {
+        guard !loadingOrphans else { return }
+        loadingOrphans = true
+        defer { loadingOrphans = false }
+        do {
+            guard database != nil else {
+                orphanDatabases = []
+                orphanError = String(localized: "No database server installed.")
+                return
+            }
+            let assigned = Set(projects.compactMap { $0.database?.name })
+            let detached = ProjectStore.loadDetachedDatabases()
+            let all = try await startDatabase().userDatabases()
+            orphanDatabases = all.filter { !assigned.contains($0.name) }.map { db in
+                OrphanDatabase(name: db.name, users: db.users, knownCredentials: detached.first { $0.name == db.name })
+            }
+            // Gespeicherte Zugangsdaten für gelöschte Datenbanken aufräumen.
+            let existing = Set(all.map(\.name))
+            ProjectStore.saveDetachedDatabases(detached.filter { existing.contains($0.name) && !assigned.contains($0.name) })
+            orphanError = nil
+        } catch {
+            orphanDatabases = []
+            orphanError = error.localizedDescription
+        }
+    }
+
+    func dropOrphanDatabase(_ orphan: OrphanDatabase) async {
+        await perform(String(localized: "Deleting database \(orphan.name) …")) {
+            let users = Array(Set(orphan.users + [orphan.knownCredentials?.user].compactMap { $0 }))
+            try await startDatabase().dropDatabase(named: orphan.name, users: users)
+            ProjectStore.saveDetachedDatabases(ProjectStore.loadDetachedDatabases().filter { $0.name != orphan.name })
+        }
+        await loadOrphanDatabases()
+    }
+
+    /// Nach dem Zuordnen: gemerkte Zugangsdaten entfernen und die Liste aktualisieren.
+    private func didAssignDatabase(_ db: DatabaseInfo?) {
+        guard let db else { return }
+        ProjectStore.saveDetachedDatabases(ProjectStore.loadDetachedDatabases().filter { $0.name != db.name })
+        orphanDatabases.removeAll { $0.name == db.name }
+    }
+
+    func setEnabled(_ project: Project, _ enabled: Bool) async {
+        var p = project
+        p.enabled = enabled
+        if enabled { stoppedProjects.remove(project.id) }
+        _ = await update(p)
+    }
+
+    // MARK: Ordner
+
+    /// Alle Ordnerpfade (einschließlich übergeordneter Ordner) in Baumreihenfolge.
+    var groups: [String] { ProjectRules.allGroups(projects.map(\.group)) }
+
+    /// Verschiebt Projekte in einen Ordner (nil = aus dem Ordner nehmen). Betrifft nur die Darstellung.
+    func move(_ ids: [Project.ID], toGroup group: String?) {
+        let target = ProjectRules.normalizedGroup(group, existing: groups)
+        let ids = Set(ids)
+        for i in projects.indices where ids.contains(projects[i].id) { projects[i].group = target }
+        saveProjectList()
+        pruneGroupStartSettings()
+    }
+
+    /// Benennt einen Ordner um (nur der letzte Teil des Pfads; Unterordner wandern mit).
+    /// Existiert der neue Name auf derselben Ebene schon, werden beide zusammengeführt. Liefert den neuen Pfad.
+    @discardableResult
+    func renameGroup(_ old: String, to new: String) -> String? {
+        let name = ProjectRules.groupComponents(new).joined(separator: " ")
+        guard !name.isEmpty else { return old }
+        let path = ProjectRules.parentGroup(old).map { $0 + String(ProjectRules.groupSeparator) + name } ?? name
+        return relocateGroup(old, to: path)
+    }
+
+    /// Verschiebt einen Ordner samt Inhalt in einen anderen Ordner (nil = oberste Ebene). Liefert den neuen Pfad.
+    @discardableResult
+    func moveGroup(_ group: String, into parent: String?) -> String? {
+        if let parent, ProjectRules.isGroup(parent, inside: group) { return group }   // nicht in sich selbst
+        let name = ProjectRules.groupName(group)
+        return relocateGroup(group, to: parent.map { $0 + String(ProjectRules.groupSeparator) + name } ?? name)
+    }
+
+    /// Löst einen Ordner auf – Projekte und Unterordner rücken eine Ebene nach oben.
+    func dissolveGroup(_ name: String) {
+        for i in projects.indices {
+            projects[i].group = ProjectRules.groupAfterDissolving(projects[i].group, name)
+        }
+        saveProjectList()
+        settings.groupStartWithAll.removeValue(forKey: name)
+        rekeyGroupStartSettings { ProjectRules.groupAfterDissolving($0, name) }
+        pruneGroupStartSettings()
+    }
+
+    /// Ordner `old` samt Unterordnern nach `path` verlegen (zusammenführen, wenn es ihn schon gibt).
+    private func relocateGroup(_ old: String, to path: String) -> String? {
+        let others = groups.filter { !ProjectRules.isGroup($0, inside: old) }
+        guard let target = ProjectRules.normalizedGroup(path, existing: others), target != old else { return old }
+        for i in projects.indices {
+            projects[i].group = ProjectRules.relocatedGroup(projects[i].group, from: old, to: target)
+        }
+        saveProjectList()
+        // Festlegungen für den Gesamtstart mitnehmen (beim Zusammenführen gilt die des Zielordners).
+        rekeyGroupStartSettings { ProjectRules.relocatedGroup($0, from: old, to: target) }
+        pruneGroupStartSettings()
+        return target
+    }
+
+    /// Ordner-Festlegungen auf neue Pfade umschlüsseln; vorhandene Festlegungen am Ziel haben Vorrang.
+    private func rekeyGroupStartSettings(_ transform: (String) -> String?) {
+        var result: [String: Bool] = [:]
+        var moved: [String: Bool] = [:]
+        for (key, value) in settings.groupStartWithAll {
+            guard let newKey = transform(key) else { continue }
+            if newKey == key { result[key] = value } else { moved[newKey] = value }
+        }
+        for (key, value) in moved where result[key] == nil { result[key] = value }
+        guard result != settings.groupStartWithAll else { return }
+        settings.groupStartWithAll = result
+        saveSettings()
+    }
+
+    /// Festlegungen verschwundener Ordner entfernen (sonst erbte ein neuer Ordner gleichen Namens sie).
+    func pruneGroupStartSettings() {
+        let existing = Set(groups)
+        let kept = settings.groupStartWithAll.filter { existing.contains($0.key) }
+        guard kept != settings.groupStartWithAll else { return }
+        settings.groupStartWithAll = kept
+        saveSettings()
+    }
+
+    // MARK: Gesamtstart („Alle Server starten“)
+
+    /// Legt fest, ob ein Projekt beim Gesamtstart mitstartet (nil = wie Ordner/Grundeinstellung).
+    func setStartWithAll(_ project: Project, _ value: Bool?) {
+        guard let i = projects.firstIndex(where: { $0.id == project.id }) else { return }
+        projects[i].startWithAll = value
+        saveProjectList()
+    }
+
+    /// Legt fest, ob ein Ordner (samt Unterordnern ohne eigene Festlegung) beim Gesamtstart mitstartet
+    /// (nil = wie übergeordneter Ordner bzw. Grundeinstellung).
+    func setGroupStartWithAll(_ group: String, _ value: Bool?) {
+        settings.groupStartWithAll[group] = value
+        saveSettings()
+    }
+
+    private func saveProjectList() {
+        do { try ProjectStore.save(projects) } catch { errorMessage = error.localizedDescription }
+    }
+
+    // MARK: Datenbank exportieren / importieren
+
+    func exportDatabase(of project: Project, to file: URL) async {
+        guard let db = project.database else { return }
+        await perform(String(localized: "Exporting database \(db.name) …")) {
+            try await startDatabase().export(database: db.name, to: file)
+        }
+    }
+
+    func importDatabase(into project: Project, from file: URL, replace: Bool) async {
+        guard let db = project.database else { return }
+        await perform(String(localized: "Importing \(file.lastPathComponent) into \(db.name) …")) {
+            try await startDatabase().importDump(file, into: db.name, replace: replace)
+        }
+    }
+}
