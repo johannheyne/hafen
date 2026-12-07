@@ -477,12 +477,17 @@ extension ContentView {
         ProjectRow(project: project, chevronSlot: chevronSlot)
             .padding(.leading, inset(depth))
             .tag(SidebarItem.project(project.id))
-            .onDrag {
-                draggedFolder = nil
-                return NSItemProvider(object: project.id.uuidString as NSString)
-            }
+            // `.draggable` statt `.onDrag`: `.onDrag` schluckt in List-Zeilen unter macOS den Klick auf Text
+            // und Statuspunkt, sodass sich das Projekt nicht mehr auswählen lässt. Die Nutzlast wird erst
+            // beim Ziehbeginn ausgewertet und setzt dabei den Ordner-Ziehzustand zurück.
+            .draggable(projectDragPayload(project))
             .dropDestination(for: String.self) { items, _ in drop(items, into: project.group) }
             .contextMenu { folderMenu(for: project) }
+    }
+
+    private func projectDragPayload(_ project: Project) -> String {
+        draggedFolder = nil
+        return project.id.uuidString
     }
 
     @ViewBuilder
