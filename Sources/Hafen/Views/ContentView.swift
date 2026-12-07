@@ -35,6 +35,9 @@ struct ContentView: View {
     @State private var folderName = ""
     /// Eingeklappte Ordner (zeilenweise gespeichert).
     @AppStorage("collapsedGroups") private var collapsedGroupsRaw = ""
+    /// Gerade gezogener Ordner (nil = Projekt oder nichts); bestimmt, ob beim Ablegen auf einem Ordner
+    /// auch „davor/danach einordnen“ möglich ist.
+    @State private var draggedFolder: String?
 
     /// Suche in Name, Domains, Ordner, Datenbank und PHP-Version (mehrere Begriffe = alle müssen passen).
     private var filteredProjects: [Project] {
@@ -298,9 +301,8 @@ extension ContentView {
                         folderContents(group, projects: projects, groups: groups)
                     }
                 } header: {
-                    folderLabel(group, projects: projects, isOpen: isOpen)
+                    folderLabel(group, projects: projects, isOpen: isOpen, verticalPadding: 6)
                         .font(.system(size: 15, weight: .semibold))
-                        .padding(.vertical, 6)
                         .padding(.trailing, Self.headerTrailing)
                 }
                 .collapsible(false)
@@ -330,7 +332,7 @@ extension ContentView {
                     .onTapGesture {
                         withAnimation(.easeInOut(duration: 0.15)) { isOpen.wrappedValue.toggle() }
                     }
-                    .dropDestination(for: String.self) { items, _ in drop(items, into: nil) }
+                    .dropDestination(for: String.self) { items, _ in dropOnUngrouped(items) }
                     .help("Drag projects or folders here to move them to the top level")
                 }
                 .collapsible(false)
@@ -346,10 +348,9 @@ extension ContentView {
         return AnyView(Group {
             ForEach(subgroups, id: \.self) { sub in
                 let isOpen = expanded(sub)
-                folderLabel(sub, projects: projects, isOpen: isOpen)
+                folderLabel(sub, projects: projects, isOpen: isOpen, verticalPadding: 3)
                     .font(.system(size: 14, weight: .semibold))
                     .padding(.leading, inset(depth + 1))
-                    .padding(.vertical, 3)
                 if isOpen.wrappedValue {
                     folderContents(sub, projects: projects, groups: groups)
                 }
@@ -360,7 +361,8 @@ extension ContentView {
     }
 
     /// Kopfzeile eines Ordners (oberste Ebene als Abschnittsüberschrift, Unterordner als Zeile).
-    private func folderLabel(_ group: String, projects: [Project], isOpen: Binding<Bool>) -> some View {
+    private func folderLabel(_ group: String, projects: [Project], isOpen: Binding<Bool>,
+                             verticalPadding: CGFloat) -> some View {
         HStack(spacing: 8) {
             HStack(spacing: Self.slotSpacing) {
                 chevron(isOpen.wrappedValue)
@@ -374,14 +376,20 @@ extension ContentView {
                 .monospacedDigit().foregroundStyle(.tertiary)
             groupRunButton(group)
         }
+        .padding(.vertical, verticalPadding)
         .contentShape(Rectangle())
         .onTapGesture {
             withAnimation(.easeInOut(duration: 0.15)) { isOpen.wrappedValue.toggle() }
         }
-        .draggable(Self.folderDragPrefix + group)
-        .dropDestination(for: String.self) { items, _ in drop(items, into: group) }
+        .onDrag {
+            draggedFolder = group
+            return NSItemProvider(object: (Self.folderDragPrefix + group) as NSString)
+        }
+        .modifier(FolderDropTarget(
+            position: { y, height in dropPosition(on: group, y: y, height: height, isOpen: isOpen.wrappedValue) },
+            perform: { items, position in drop(items, on: group, position: position) }))
         .contextMenu { groupMenu(group) }
-        .help("Drag projects or folders here to move them into “\(ProjectRules.groupName(group))”")
+        .help("Drag projects or folders here to move them into “\(ProjectRules.groupName(group))”. Drag a folder onto the upper or lower edge to place it before or after.")
     }
 
     @ViewBuilder
@@ -402,6 +410,10 @@ extension ContentView {
         Button("New Project in This Folder…") { editor = .new(group: group) }
         Divider()
         Button("Rename…") { folderName = ProjectRules.groupName(group); folderPrompt = .rename(group) }
+        Button("Move Up") { engine.shiftGroup(group, by: -1) }
+            .disabled(ProjectRules.siblingGroup(of: group, offset: -1, in: engine.groups) == nil)
+        Button("Move Down") { engine.shiftGroup(group, by: 1) }
+            .disabled(ProjectRules.siblingGroup(of: group, offset: 1, in: engine.groups) == nil)
         Menu("Move To") {
             Button("Top Level") { moveGroup(group, into: nil) }
                 .disabled(parent == nil)
@@ -465,7 +477,10 @@ extension ContentView {
         ProjectRow(project: project, chevronSlot: chevronSlot)
             .padding(.leading, inset(depth))
             .tag(SidebarItem.project(project.id))
-            .draggable(project.id.uuidString)
+            .onDrag {
+                draggedFolder = nil
+                return NSItemProvider(object: project.id.uuidString as NSString)
+            }
             .dropDestination(for: String.self) { items, _ in drop(items, into: project.group) }
             .contextMenu { folderMenu(for: project) }
     }
@@ -507,6 +522,7 @@ extension ContentView {
 
     /// Abgelegte Projekte bzw. Ordner in einen Ordner verschieben (nil = oberste Ebene / ohne Ordner).
     private func drop(_ items: [String], into group: String?) -> Bool {
+        draggedFolder = nil
         var handled = false
         for item in items where item.hasPrefix(Self.folderDragPrefix) {
             let folder = String(item.dropFirst(Self.folderDragPrefix.count))
@@ -522,6 +538,66 @@ extension ContentView {
             handled = true
         }
         return handled
+    }
+
+    /// Wohin ein Element beim Ablegen auf der Kopfzeile von `group` käme (nil = nicht möglich). Projekte landen
+    /// immer im Ordner; ein Ordner wird am oberen Rand davor, am unteren danach eingeordnet, in der Mitte
+    /// hineingelegt. Bei aufgeklapptem Ordner mit Inhalt bedeutet der untere Rand „hinein“ (die Linie stünde
+    /// sonst zwischen Ordner und erstem Unterelement).
+    private func dropPosition(on group: String, y: CGFloat, height: CGFloat, isOpen: Bool) -> FolderDropPosition? {
+        guard let folder = draggedFolder, engine.groups.contains(folder) else { return .into }
+        if ProjectRules.isGroup(group, inside: folder) { return nil }          // nicht in sich selbst
+        let edge = max(height * 0.3, 1)
+        if y < edge { return .before }
+        let hasContents = engine.groups.contains { ProjectRules.parentGroup($0) == group }
+            || engine.projects.contains { $0.group == group }
+        if y > height - edge && !(isOpen && hasContents) { return .after }
+        return ProjectRules.parentGroup(folder) == group ? nil : .into      // liegt schon darin
+    }
+
+    /// Ablegen auf einer Ordner-Kopfzeile: Ordner je nach Position davor/danach einordnen oder hineinlegen,
+    /// Projekte immer hineinlegen.
+    private func drop(_ items: [String], on group: String, position: FolderDropPosition) -> Bool {
+        draggedFolder = nil
+        guard position != .into else { return drop(items, into: group) }
+        var handled = false
+        for item in items where item.hasPrefix(Self.folderDragPrefix) {
+            let folder = String(item.dropFirst(Self.folderDragPrefix.count))
+            guard engine.groups.contains(folder), folder != group,
+                  !ProjectRules.isGroup(group, inside: folder) else { continue }
+            placeGroup(folder, relativeTo: group, after: position == .after)
+            handled = true
+        }
+        let others = items.filter { !$0.hasPrefix(Self.folderDragPrefix) }
+        if !others.isEmpty, drop(others, into: group) { handled = true }
+        return handled
+    }
+
+    /// Ablegen auf „Ohne Ordner“: Projekte aus ihrem Ordner nehmen, Ordner ans Ende der obersten Ebene stellen.
+    private func dropOnUngrouped(_ items: [String]) -> Bool {
+        draggedFolder = nil
+        var handled = false
+        for item in items where item.hasPrefix(Self.folderDragPrefix) {
+            let folder = String(item.dropFirst(Self.folderDragPrefix.count))
+            guard engine.groups.contains(folder) else { continue }
+            if let last = engine.groups.last(where: { ProjectRules.parentGroup($0) == nil && $0 != folder }) {
+                placeGroup(folder, relativeTo: last, after: true)
+            } else {
+                moveGroup(folder, into: nil)
+            }
+            handled = true
+        }
+        let others = items.filter { !$0.hasPrefix(Self.folderDragPrefix) }
+        if !others.isEmpty, drop(others, into: nil) { handled = true }
+        return handled
+    }
+
+    private func placeGroup(_ group: String, relativeTo sibling: String, after: Bool) {
+        guard let placed = engine.placeGroup(group, relativeTo: sibling, after: after), placed != group else { return }
+        remapCollapsed { ProjectRules.relocatedGroup($0, from: group, to: placed) }
+        if let parent = ProjectRules.parentGroup(placed) {
+            for path in ProjectRules.groupPathWithAncestors(parent) { setCollapsed(path, false) }
+        }
     }
 
     private func moveGroup(_ group: String, into parent: String?) {
@@ -559,6 +635,93 @@ extension ContentView {
             guard let renamed = engine.renameGroup(old, to: name), renamed != old else { return }
             remapCollapsed { ProjectRules.relocatedGroup($0, from: old, to: renamed) }
         }
+    }
+}
+
+/// Wohin ein auf einer Ordner-Kopfzeile abgelegtes Element kommt.
+enum FolderDropPosition {
+    case before, into, after
+}
+
+/// Ablageziel einer Ordner-Kopfzeile mit Positionsanzeige: Einfügelinie oben/unten (davor/danach einordnen)
+/// bzw. Hervorhebung (hinein). Die Linie beginnt am linken Rand der Zeile, also auf Höhe des Ordnerpfeils.
+private struct FolderDropTarget: ViewModifier {
+    /// Position für die Mausposition (y, Zeilenhöhe); nil = Ablegen nicht möglich.
+    let position: (CGFloat, CGFloat) -> FolderDropPosition?
+    let perform: ([String], FolderDropPosition) -> Bool
+    @State private var height: CGFloat = 0
+    @State private var current: FolderDropPosition?
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .background {
+                if current == .into {
+                    RoundedRectangle(cornerRadius: 5).fill(Color.accentColor.opacity(0.18)).padding(-2)
+                }
+            }
+            .overlay(alignment: current == .after ? .bottom : .top) {
+                if current == .before || current == .after {
+                    InsertionLine().offset(y: current == .before ? -2 : 2)
+                }
+            }
+            .onDrop(of: [.utf8PlainText, .plainText],
+                    delegate: Delegate(height: height, position: position, perform: perform, current: $current))
+    }
+
+    private struct Delegate: DropDelegate {
+        let height: CGFloat
+        let position: (CGFloat, CGFloat) -> FolderDropPosition?
+        let perform: ([String], FolderDropPosition) -> Bool
+        @Binding var current: FolderDropPosition?
+
+        func validateDrop(info: DropInfo) -> Bool {
+            info.hasItemsConforming(to: [.plainText])
+        }
+
+        func dropEntered(info: DropInfo) { current = position(info.location.y, height) }
+
+        func dropUpdated(info: DropInfo) -> DropProposal? {
+            let new = position(info.location.y, height)
+            if new != current { current = new }
+            return DropProposal(operation: new == nil ? .forbidden : .move)
+        }
+
+        func dropExited(info: DropInfo) { current = nil }
+
+        func performDrop(info: DropInfo) -> Bool {
+            defer { current = nil }
+            guard let target = position(info.location.y, height) else { return false }
+            let providers = info.itemProviders(for: [.plainText])
+            guard !providers.isEmpty else { return false }
+            // Texte asynchron laden und erst danach (auf dem Main-Thread) gemeinsam ablegen.
+            let lock = NSLock()
+            var items: [String] = []
+            let group = DispatchGroup()
+            for provider in providers {
+                group.enter()
+                _ = provider.loadObject(ofClass: NSString.self) { object, _ in
+                    if let text = object as? String {
+                        lock.lock(); items.append(text); lock.unlock()
+                    }
+                    group.leave()
+                }
+            }
+            group.notify(queue: .main) { _ = perform(items, target) }
+            return true
+        }
+    }
+}
+
+/// Einfügelinie mit Punkt am Anfang (wie in Finder und Mail).
+private struct InsertionLine: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(width: 7, height: 7)
+            Rectangle().fill(Color.accentColor).frame(height: 2)
+        }
+        .frame(height: 7)
+        .allowsHitTesting(false)
     }
 }
 

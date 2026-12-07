@@ -188,6 +188,7 @@ extension HelpCatalog {
                 blocks: [
                     .paragraph(String(localized: "Enter a folder name in “List folder” or pick an existing one with the folder button. Separate subfolders with “/”, for example `Clients/Agency`. Names are merged regardless of upper and lower case.")),
                     .paragraph(String(localized: "In the sidebar you can drag projects and folders onto other folders or onto “No Folder”. A folder disappears automatically when it no longer contains projects.")),
+                    .paragraph(String(localized: "To change the order of folders, drag a folder onto the upper or lower edge of another folder – a line shows where it will be placed. This also pulls a subfolder out of its folder, up to the top level; dropping it on “No Folder” puts it at the end of the top level. Alternatively, use “Move Up” and “Move Down” in the context menu. Hafen remembers the order.")),
                     .paragraph(String(localized: "Folders are also useful for running projects together: the play button next to a folder (or “Start Folder” in its context menu) starts all its projects including subfolders, and each folder can have its own “On Start All” setting.")),
                     .paragraph(String(localized: "“Dissolve Folder” moves its contents one level up; the projects themselves are kept.")),
                 ],

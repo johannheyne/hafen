@@ -115,6 +115,66 @@ final class ProjectRulesTests: XCTestCase {
         )
     }
 
+    func testAllGroupsWithOrder() {
+        let groups: [String?] = ["Kunden/Agentur/Web", "Archiv", nil, "Kunden/Privat", "Kunden/Agentur", "Zeta"]
+        // Leere Reihenfolge = alphabetisch
+        XCTAssertEqual(ProjectRules.allGroups(groups, order: []), ProjectRules.allGroups(groups))
+        // Geschwister nach ihrer Position, Unterordner bleiben direkt unter ihrem Ordner
+        XCTAssertEqual(
+            ProjectRules.allGroups(groups, order: ["Zeta", "Kunden", "Kunden/Privat", "Archiv"]),
+            ["Zeta", "Kunden", "Kunden/Privat", "Kunden/Agentur", "Kunden/Agentur/Web", "Archiv"]
+        )
+        // Nicht aufgeführte Ordner alphabetisch hinter den aufgeführten; unbekannte Einträge werden ignoriert
+        XCTAssertEqual(
+            ProjectRules.allGroups(groups, order: ["Gibt/Es/Nicht", "Kunden", "Weg"]),
+            ["Kunden", "Kunden/Agentur", "Kunden/Agentur/Web", "Kunden/Privat", "Archiv", "Zeta"]
+        )
+        // Doppelte Einträge: der erste zählt
+        XCTAssertEqual(ProjectRules.allGroups(["A", "B"], order: ["B", "A", "B"]), ["B", "A"])
+    }
+
+    func testReorderedGroups() {
+        let ordered = ["Archiv", "Kunden", "Kunden/Agentur", "Kunden/Privat", "Zeta"]
+        let projects: [String?] = ordered
+        // Davor / danach einordnen
+        let up = ProjectRules.reorderedGroups(ordered, moving: "Zeta", relativeTo: "Archiv", after: false)
+        XCTAssertEqual(ProjectRules.allGroups(projects, order: up), ["Zeta", "Archiv", "Kunden", "Kunden/Agentur", "Kunden/Privat"])
+        let down = ProjectRules.reorderedGroups(ordered, moving: "Archiv", relativeTo: "Kunden", after: true)
+        XCTAssertEqual(ProjectRules.allGroups(projects, order: down), ["Kunden", "Kunden/Agentur", "Kunden/Privat", "Archiv", "Zeta"])
+        // Unterordner
+        let sub = ProjectRules.reorderedGroups(ordered, moving: "Kunden/Privat", relativeTo: "Kunden/Agentur", after: false)
+        XCTAssertEqual(ProjectRules.allGroups(projects, order: sub), ["Archiv", "Kunden", "Kunden/Privat", "Kunden/Agentur", "Zeta"])
+        // Verschiedene Ebenen, sich selbst oder Unbekanntes: unverändert
+        XCTAssertEqual(ProjectRules.reorderedGroups(ordered, moving: "Kunden/Privat", relativeTo: "Archiv", after: true), ordered)
+        XCTAssertEqual(ProjectRules.reorderedGroups(ordered, moving: "Archiv", relativeTo: "Archiv", after: true), ordered)
+        XCTAssertEqual(ProjectRules.reorderedGroups(ordered, moving: "X", relativeTo: "Archiv", after: true), ordered)
+    }
+
+    func testSiblingGroup() {
+        let ordered = ["Archiv", "Kunden", "Kunden/Agentur", "Kunden/Privat", "Zeta"]
+        XCTAssertNil(ProjectRules.siblingGroup(of: "Archiv", offset: -1, in: ordered))
+        XCTAssertEqual(ProjectRules.siblingGroup(of: "Archiv", offset: 1, in: ordered), "Kunden")
+        XCTAssertEqual(ProjectRules.siblingGroup(of: "Kunden", offset: 1, in: ordered), "Zeta")      // Unterordner übersprungen
+        XCTAssertNil(ProjectRules.siblingGroup(of: "Zeta", offset: 1, in: ordered))
+        XCTAssertEqual(ProjectRules.siblingGroup(of: "Kunden/Privat", offset: -1, in: ordered), "Kunden/Agentur")
+        XCTAssertNil(ProjectRules.siblingGroup(of: "Kunden/Privat", offset: 1, in: ordered))
+        XCTAssertNil(ProjectRules.siblingGroup(of: "Fehlt", offset: 1, in: ordered))
+    }
+
+    func testRekeyedGroupOrder() {
+        let order = ["Zeta", "Kunden", "Kunden/Privat", "Kunden/Agentur", "Archiv"]
+        // Umbenennen: Platz bleibt, Unterordner wandern mit
+        XCTAssertEqual(ProjectRules.rekeyedGroupOrder(order) { ProjectRules.relocatedGroup($0, from: "Kunden", to: "Firmen") },
+                       ["Zeta", "Firmen", "Firmen/Privat", "Firmen/Agentur", "Archiv"])
+        // Auflösen: Inhalt rückt an die Stelle des Ordners
+        XCTAssertEqual(ProjectRules.rekeyedGroupOrder(order) { $0 == "Kunden" ? nil : ProjectRules.groupAfterDissolving($0, "Kunden") },
+                       ["Zeta", "Privat", "Agentur", "Archiv"])
+        // Zusammenführen: der unveränderte Eintrag am Ziel behält seinen Platz
+        XCTAssertEqual(ProjectRules.rekeyedGroupOrder(["Kunden/Archiv", "Zeta", "Archiv"]) {
+                           ProjectRules.relocatedGroup($0, from: "Kunden/Archiv", to: "Archiv") },
+                       ["Zeta", "Archiv"])
+    }
+
     func testRelocatedGroup() {
         // Umbenennen: Kunden → Firmen, Unterordner wandern mit
         XCTAssertEqual(ProjectRules.relocatedGroup("Kunden", from: "Kunden", to: "Firmen"), "Firmen")
@@ -282,6 +342,7 @@ final class CodableTests: XCTestCase {
         XCTAssertFalse(d.autoStartServers)
         XCTAssertTrue(d.startAllByDefault)
         XCTAssertEqual(d.groupStartWithAll, [:])
+        XCTAssertEqual(d.groupOrder, [])
     }
 
     func testStartsWithAllPrecedence() {
@@ -372,6 +433,11 @@ final class CodableTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(p)).backend, .apache)
     }
 
+    func testAppSettingsDecodesGroupOrder() throws {
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"groupOrder":["B","A/C","A"]}"#.utf8))
+        XCTAssertEqual(s.groupOrder, ["B", "A/C", "A"])
+    }
+
     func testAppSettingsFromPartialJSON() throws {
         let s = try JSONDecoder().decode(AppSettings.self,
                                          from: Data(#"{"mysqlPort":3307,"xdebugVersions":["8.3"]}"#.utf8))
@@ -390,6 +456,7 @@ final class CodableTests: XCTestCase {
         s.autoStartServers = true
         s.startAllByDefault = false
         s.groupStartWithAll = ["Kunden": true]
+        s.groupOrder = ["Kunden", "Archiv", "Kunden/B"]
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s)), s)
     }
 }

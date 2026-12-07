@@ -203,6 +203,9 @@ struct AppSettings: Codable, Hashable {
     var startAllByDefault = true
     /// Festlegung je Ordner für „Alle Server starten“ (fehlt = Grundeinstellung).
     var groupStartWithAll: [String: Bool] = [:]
+    /// Manuelle Reihenfolge der Ordner in der Seitenleiste (Ordnerpfade). Geschwister werden nach ihrer Position
+    /// in dieser Liste sortiert, nicht aufgeführte Ordner alphabetisch dahinter.
+    var groupOrder: [String] = []
     /// Projekte auch aus dem lokalen Netzwerk erreichbar machen (Caddy lauscht dann auf allen Interfaces).
     /// Standard: nur auf diesem Mac (127.0.0.1 und ::1).
     var lanAccess = false
@@ -227,6 +230,7 @@ struct AppSettings: Codable, Hashable {
         autoStartServers = try c.decodeIfPresent(Bool.self, forKey: .autoStartServers) ?? defaults.autoStartServers
         startAllByDefault = try c.decodeIfPresent(Bool.self, forKey: .startAllByDefault) ?? defaults.startAllByDefault
         groupStartWithAll = try c.decodeIfPresent([String: Bool].self, forKey: .groupStartWithAll) ?? defaults.groupStartWithAll
+        groupOrder = try c.decodeIfPresent([String].self, forKey: .groupOrder) ?? defaults.groupOrder
         lanAccess = try c.decodeIfPresent(Bool.self, forKey: .lanAccess) ?? defaults.lanAccess
         lanAccessNetwork = try c.decodeIfPresent(String.self, forKey: .lanAccessNetwork)
         showHelpButtons = try c.decodeIfPresent(Bool.self, forKey: .showHelpButtons) ?? defaults.showHelpButtons
@@ -335,17 +339,65 @@ enum ProjectRules {
         groupComponents(path).joined(separator: " › ")
     }
 
-    /// Alle Ordner (einschließlich übergeordneter) in Baumreihenfolge: jeder Ordner direkt vor seinen Unterordnern,
-    /// Geschwister alphabetisch.
-    static func allGroups(_ groups: [String?]) -> [String] {
+    /// Alle Ordner (einschließlich übergeordneter) in Baumreihenfolge: jeder Ordner direkt vor seinen Unterordnern.
+    /// Geschwister stehen in der Reihenfolge von `order` (manuell sortiert); nicht aufgeführte alphabetisch dahinter.
+    static func allGroups(_ groups: [String?], order: [String] = []) -> [String] {
         let all = Set(groups.compactMap { $0 }.flatMap(groupPathWithAncestors))
-        return all.sorted { a, b in
-            let pa = groupComponents(a), pb = groupComponents(b)
-            for (x, y) in zip(pa, pb) where x != y {
-                return x.localizedStandardCompare(y) == .orderedAscending
+        var rank: [String: Int] = [:]
+        for (i, path) in order.enumerated() where rank[path] == nil { rank[path] = i }
+        let children = Dictionary(grouping: all, by: { parentGroup($0) ?? "" })
+        func sortedChildren(of parent: String?) -> [String] {
+            (children[parent ?? ""] ?? []).sorted { a, b in
+                switch (rank[a], rank[b]) {
+                case let (x?, y?): return x < y
+                case (.some, nil): return true
+                case (nil, .some): return false
+                case (nil, nil): return groupName(a).localizedStandardCompare(groupName(b)) == .orderedAscending
+                }
             }
-            return pa.count < pb.count
         }
+        var result: [String] = []
+        func append(_ parent: String?) {
+            for child in sortedChildren(of: parent) {
+                result.append(child)
+                append(child)
+            }
+        }
+        append(nil)
+        return result
+    }
+
+    /// Neue Ordner-Reihenfolge, wenn `group` direkt vor bzw. nach seinem Geschwister `sibling` eingeordnet wird.
+    /// `ordered` ist die aktuelle Baumreihenfolge aller Ordner (siehe `allGroups`); beide Ordner müssen denselben
+    /// übergeordneten Ordner haben, sonst bleibt die Reihenfolge unverändert.
+    static func reorderedGroups(_ ordered: [String], moving group: String, relativeTo sibling: String, after: Bool) -> [String] {
+        guard group != sibling, parentGroup(group) == parentGroup(sibling),
+              ordered.contains(group), ordered.contains(sibling) else { return ordered }
+        var result = ordered.filter { $0 != group }
+        guard let index = result.firstIndex(of: sibling) else { return ordered }
+        result.insert(group, at: after ? index + 1 : index)
+        return result
+    }
+
+    /// Nachbar eines Ordners unter seinen Geschwistern (`offset` −1 = davor, +1 = danach) oder nil am Rand.
+    static func siblingGroup(of group: String, offset: Int, in ordered: [String]) -> String? {
+        let siblings = ordered.filter { parentGroup($0) == parentGroup(group) }
+        guard let index = siblings.firstIndex(of: group), siblings.indices.contains(index + offset) else { return nil }
+        return siblings[index + offset]
+    }
+
+    /// Ordner-Reihenfolge auf neue Pfade umschlüsseln (nil = Eintrag entfällt). Treffen zwei Einträge auf denselben
+    /// Pfad (Zusammenführen), behält ein unverändert gebliebener Eintrag seinen Platz, sonst gilt der erste.
+    static func rekeyedGroupOrder(_ order: [String], _ transform: (String) -> String?) -> [String] {
+        let unchanged = Set(order.filter { transform($0) == $0 })
+        var seen = Set<String>()
+        var result: [String] = []
+        for path in order {
+            guard let new = transform(path) else { continue }
+            if new != path && unchanged.contains(new) { continue }
+            if seen.insert(new).inserted { result.append(new) }
+        }
+        return result
     }
 
     /// Bereinigt einen Ordnerpfad (Teile durch „/“ getrennt); leer → nil. Gleichnamige Ordner auf derselben Ebene

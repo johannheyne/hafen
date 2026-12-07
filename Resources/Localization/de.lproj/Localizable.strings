@@ -7,7 +7,9 @@
 "Tools" = "Werkzeuge";
 "Version %@" = "Version %@";
 "Development version" = "Entwicklungsversion";
-"Drag projects or folders here to move them into “%@”" = "Projekte oder Ordner hierher ziehen, um sie in „%@“ zu verschieben";
+"Drag projects or folders here to move them into “%@”. Drag a folder onto the upper or lower edge to place it before or after." = "Projekte oder Ordner hierher ziehen, um sie in „%@“ zu verschieben. Einen Ordner auf den oberen oder unteren Rand ziehen, um ihn davor oder danach einzuordnen.";
+"Move Up" = "Nach oben";
+"Move Down" = "Nach unten";
 "No database created." = "Keine Datenbank angelegt.";
 "Extension .sql.gz = compressed, .sql = uncompressed" = "Endung .sql.gz = komprimiert, .sql = unkomprimiert";
 "Clear All" = "Alle leeren";
@@ -626,6 +628,7 @@
 "Folders organize the project list. They only exist in Hafen – nothing is moved on your disk." = "Ordner gliedern die Projektliste. Sie existieren nur in Hafen – auf der Festplatte wird nichts verschoben.";
 "Enter a folder name in “List folder” or pick an existing one with the folder button. Separate subfolders with “/”, for example `Clients/Agency`. Names are merged regardless of upper and lower case." = "Gib unter „Listen-Ordner“ einen Ordnernamen ein oder wähle mit dem Ordner-Button einen vorhandenen. Unterordner trennst du mit „/“, zum Beispiel `Kunden/Agentur`. Gleiche Namen werden unabhängig von Groß- und Kleinschreibung zusammengeführt.";
 "In the sidebar you can drag projects and folders onto other folders or onto “No Folder”. A folder disappears automatically when it no longer contains projects." = "In der Seitenleiste ziehst du Projekte und Ordner auf andere Ordner oder auf „Ohne Ordner“. Ein Ordner verschwindet automatisch, sobald er keine Projekte mehr enthält.";
+"To change the order of folders, drag a folder onto the upper or lower edge of another folder – a line shows where it will be placed. This also pulls a subfolder out of its folder, up to the top level; dropping it on “No Folder” puts it at the end of the top level. Alternatively, use “Move Up” and “Move Down” in the context menu. Hafen remembers the order." = "Um die Reihenfolge der Ordner zu ändern, ziehst du einen Ordner auf den oberen oder unteren Rand eines anderen Ordners – eine Linie zeigt, wo er eingeordnet wird. So holst du auch einen Unterordner wieder aus seinem Ordner heraus, bis auf die oberste Ebene; auf „Ohne Ordner“ abgelegt, landet er am Ende der obersten Ebene. Alternativ nutzt du „Nach oben“ und „Nach unten“ im Kontextmenü. Hafen merkt sich die Reihenfolge.";
 "Folders are also useful for running projects together: the play button next to a folder (or “Start Folder” in its context menu) starts all its projects including subfolders, and each folder can have its own “On Start All” setting." = "Ordner helfen auch beim gemeinsamen Starten: Der Play-Button neben einem Ordner (oder „Ordner starten“ im Kontextmenü) startet alle seine Projekte einschließlich der Unterordner, und jeder Ordner kann eine eigene Festlegung für „Beim Gesamtstart“ haben.";
 "“Dissolve Folder” moves its contents one level up; the projects themselves are kept." = "„Ordner auflösen“ verschiebt den Inhalt eine Ebene nach oben; die Projekte selbst bleiben erhalten.";
 "The addresses under which the project opens in the browser. The first domain is the main address." = "Die Adressen, unter denen das Projekt im Browser erreichbar ist. Die erste Domain ist die Hauptadresse.";

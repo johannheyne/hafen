@@ -148,8 +148,9 @@ extension Engine {
 
     // MARK: Ordner
 
-    /// Alle Ordnerpfade (einschließlich übergeordneter Ordner) in Baumreihenfolge.
-    var groups: [String] { ProjectRules.allGroups(projects.map(\.group)) }
+    /// Alle Ordnerpfade (einschließlich übergeordneter Ordner) in Baumreihenfolge, Geschwister in der
+    /// manuell festgelegten Reihenfolge.
+    var groups: [String] { ProjectRules.allGroups(projects.map(\.group), order: settings.groupOrder) }
 
     /// Verschiebt Projekte in einen Ordner (nil = aus dem Ordner nehmen). Betrifft nur die Darstellung.
     func move(_ ids: [Project.ID], toGroup group: String?) {
@@ -186,7 +187,36 @@ extension Engine {
         saveProjectList()
         settings.groupStartWithAll.removeValue(forKey: name)
         rekeyGroupStartSettings { ProjectRules.groupAfterDissolving($0, name) }
+        // Der Inhalt rückt an die Stelle des aufgelösten Ordners.
+        rekeyGroupOrder { $0 == name ? nil : ProjectRules.groupAfterDissolving($0, name) }
         pruneGroupStartSettings()
+    }
+
+    /// Ordnet einen Ordner direkt vor bzw. nach `sibling` ein. Liegt er auf einer anderen Ebene, wandert er zuvor
+    /// samt Inhalt in den übergeordneten Ordner von `sibling` (so lässt er sich auch wieder herausziehen, bis auf
+    /// die oberste Ebene). Gibt es dort schon einen gleichnamigen Ordner, werden beide zusammengeführt.
+    /// Liefert den neuen Pfad.
+    @discardableResult
+    func placeGroup(_ group: String, relativeTo sibling: String, after: Bool) -> String? {
+        let all = groups
+        guard all.contains(group), all.contains(sibling), group != sibling,
+              !ProjectRules.isGroup(sibling, inside: group) else { return group }   // nicht in sich selbst
+        let parent = ProjectRules.parentGroup(sibling)
+        var path = group
+        if ProjectRules.parentGroup(group) != parent {
+            guard let moved = moveGroup(group, into: parent) else { return group }
+            path = moved
+        }
+        // Mit `sibling` selbst zusammengeführt: nichts mehr einzuordnen.
+        guard path != sibling, ProjectRules.parentGroup(path) == parent else { return path }
+        setGroupOrder(ProjectRules.reorderedGroups(groups, moving: path, relativeTo: sibling, after: after))
+        return path
+    }
+
+    /// Verschiebt einen Ordner unter seinen Geschwistern um eine Stelle (−1 = nach oben, +1 = nach unten).
+    func shiftGroup(_ group: String, by offset: Int) {
+        guard let neighbor = ProjectRules.siblingGroup(of: group, offset: offset, in: groups) else { return }
+        placeGroup(group, relativeTo: neighbor, after: offset > 0)
     }
 
     /// Ordner `old` samt Unterordnern nach `path` verlegen (zusammenführen, wenn es ihn schon gibt).
@@ -199,6 +229,10 @@ extension Engine {
         saveProjectList()
         // Festlegungen für den Gesamtstart mitnehmen (beim Zusammenführen gilt die des Zielordners).
         rekeyGroupStartSettings { ProjectRules.relocatedGroup($0, from: old, to: target) }
+        // Reihenfolge: beim Umbenennen behält der Ordner seinen Platz; in einem anderen Ordner reiht er sich
+        // (bis zum manuellen Einordnen) alphabetisch hinter die sortierten Geschwister ein.
+        let sameLevel = ProjectRules.parentGroup(old) == ProjectRules.parentGroup(target)
+        rekeyGroupOrder { $0 == old && !sameLevel ? nil : ProjectRules.relocatedGroup($0, from: old, to: target) }
         pruneGroupStartSettings()
         return target
     }
@@ -217,12 +251,26 @@ extension Engine {
         saveSettings()
     }
 
-    /// Festlegungen verschwundener Ordner entfernen (sonst erbte ein neuer Ordner gleichen Namens sie).
+    /// Ordner-Reihenfolge auf neue Pfade umschlüsseln (nil = Eintrag entfällt).
+    private func rekeyGroupOrder(_ transform: (String) -> String?) {
+        setGroupOrder(ProjectRules.rekeyedGroupOrder(settings.groupOrder, transform))
+    }
+
+    private func setGroupOrder(_ order: [String]) {
+        guard order != settings.groupOrder else { return }
+        settings.groupOrder = order
+        saveSettings()
+    }
+
+    /// Festlegungen und Reihenfolge verschwundener Ordner entfernen (sonst erbte ein neuer Ordner gleichen
+    /// Namens sie).
     func pruneGroupStartSettings() {
         let existing = Set(groups)
         let kept = settings.groupStartWithAll.filter { existing.contains($0.key) }
-        guard kept != settings.groupStartWithAll else { return }
+        let order = settings.groupOrder.filter(existing.contains)
+        guard kept != settings.groupStartWithAll || order != settings.groupOrder else { return }
         settings.groupStartWithAll = kept
+        settings.groupOrder = order
         saveSettings()
     }
 
