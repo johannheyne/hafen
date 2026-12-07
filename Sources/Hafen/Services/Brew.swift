@@ -30,6 +30,39 @@ enum Brew {
         return real.lastPathComponent
     }
 
+    /// Tap, aus dem die Formel installiert wurde (`source.tap` in der INSTALL_RECEIPT.json), z. B. "homebrew/core".
+    static func installedTap(_ formula: String) -> String? {
+        let short = formula.split(separator: "/").last.map(String.init) ?? formula
+        let keg = URL(fileURLWithPath: opt(short)).resolvingSymlinksInPath()
+        return receiptTap(at: keg.appendingPathComponent("INSTALL_RECEIPT.json"))
+    }
+
+    /// Liest `source.tap` aus einer INSTALL_RECEIPT.json.
+    static func receiptTap(at url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let source = json["source"] as? [String: Any],
+              let tap = source["tap"] as? String, !tap.isEmpty else { return nil }
+        return tap
+    }
+
+    /// Stabile Version einer Formel laut `brew info --json=v2` (z. B. "8.6.0"), ohne Installation.
+    static func stableVersion(_ formula: String) async -> String? {
+        guard isInstalled else { return nil }
+        let r = await Shell.run(brew, ["info", "--json=v2", formula])
+        guard r.ok else { return nil }
+        return stableVersion(fromInfoJSON: r.output)
+    }
+
+    /// Extrahiert `formulae[0].versions.stable` aus der Ausgabe von `brew info --json=v2`.
+    static func stableVersion(fromInfoJSON text: String) -> String? {
+        guard let start = text.firstIndex(of: "{"),
+              let json = try? JSONSerialization.jsonObject(with: Data(text[start...].utf8)) as? [String: Any],
+              let formulae = json["formulae"] as? [[String: Any]],
+              let versions = formulae.first?["versions"] as? [String: Any] else { return nil }
+        return versions["stable"] as? String
+    }
+
     // MARK: Homebrew selbst installieren
 
     static let installScriptURL = URL(string: "https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh")!

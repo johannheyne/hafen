@@ -136,11 +136,42 @@ extension Engine {
         await performSetupTask(label, action: .installPHP(version)) {
             guard Brew.isInstalled else { throw HafenError(String(localized: "Homebrew is not installed – please install it first in Setup.")) }
             try await Brew.tap("shivammathur/php", onOutput: { [weak self] in self?.log($0) })
-            try await Brew.install(PHPService.formula(for: version), onOutput: { [weak self] in self?.log($0) })
+            let formula = PHPService.formula(for: version)
+            if formula == "shivammathur/php/php", try await upgradeCorePHPInstead(version) {
+                log(String(localized: "\n✓ PHP \(version) installed\n\n"))
+                return
+            }
+            try await Brew.install(formula, onOutput: { [weak self] in self?.log($0) })
             log(String(localized: "\n✓ PHP \(version) installed\n\n"))
         }
         await refreshEnvironment()
         if isRunning { try? writeCaddyfile() }
+    }
+
+    /// Ist `php` bereits aus einem anderen Tap (z. B. homebrew/core) installiert, kollidiert es mit
+    /// `shivammathur/php/php`. Liefert dieser Tap genau die gewünschte Version, wird stattdessen `brew upgrade php`
+    /// ausgeführt (Rückgabe true). Ist `php` nicht aus einem fremden Tap installiert, passiert nichts (false);
+    /// in allen anderen Fällen wird ein Fehler geworfen.
+    private func upgradeCorePHPInstead(_ version: String) async throws -> Bool {
+        guard Brew.installedVersion("php") != nil,
+              let tap = Brew.installedTap("php"), tap != "shivammathur/php" else { return false }
+        let stable = await Brew.stableVersion("\(tap)/php")
+        let stableMM = stable?.split(separator: ".").prefix(2).joined(separator: ".")
+        guard stableMM == version else {
+            throw HafenError(String(localized: "The formula php is installed from the tap \(tap) and conflicts with shivammathur/php/php, so PHP \(version) can’t be installed next to it. Uninstalling it (brew uninstall php) would be required – packages that depend on it, such as composer, may need to be uninstalled first."))
+        }
+        // `brew upgrade php` ersetzt die Version, die `php` derzeit liefert.
+        let oldVersion = phpInstalled.first { PHPService.installedFormula(fpm: $0.value) == "php" }?.key
+        if let old = oldVersion, old != version {
+            let providedElsewhere = Brew.installedVersion("php@\(old)") != nil
+            let users = projects(usingPHP: old)
+            if !providedElsewhere, !users.isEmpty {
+                throw HafenError(String(localized: "PHP \(old) (formula php from \(tap)) would be replaced by PHP \(version) and is still used by: \(users.map(\.name).joined(separator: ", ")). Please assign a different PHP version to these projects first, or install php@\(old)."))
+            }
+        }
+        log(String(localized: "php is installed from \(tap), which also provides PHP \(version) – upgrading it instead of installing from shivammathur/php.\n"))
+        try await Brew.upgrade("php", onOutput: { [weak self] in self?.log($0) })
+        return true
     }
 
     /// Projekte, die eine PHP-Version verwenden (verhindern die Deinstallation).

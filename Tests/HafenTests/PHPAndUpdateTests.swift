@@ -56,3 +56,19 @@ final class UpdateServiceTests: XCTestCase {
         XCTAssertFalse(UpdateService.isNewer("8.3.14", than: "8.3.14"))
     }
 }
+
+final class BrewReceiptTests: XCTestCase {
+    func testReceiptTap() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("receipt-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(#"{"source":{"tap":"homebrew/core","spec":"stable"}}"#.utf8).write(to: url)
+        XCTAssertEqual(Brew.receiptTap(at: url), "homebrew/core")
+        XCTAssertNil(Brew.receiptTap(at: url.appendingPathExtension("missing")))
+    }
+
+    func testStableVersionFromInfoJSON() {
+        let json = #"Warning: x\n{"formulae":[{"name":"php","versions":{"stable":"8.6.0"}}]}"#.replacingOccurrences(of: "\\n", with: "\n")
+        XCTAssertEqual(Brew.stableVersion(fromInfoJSON: json), "8.6.0")
+        XCTAssertNil(Brew.stableVersion(fromInfoJSON: "nope"))
+    }
+}

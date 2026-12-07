@@ -122,6 +122,7 @@ extension HelpCatalog {
                 /opt/homebrew/opt/mariadb/bin/mariadbd
                 """#),
                 .paragraph(String(localized: "PHP comes from the tap shivammathur/php. The newest PHP version is sometimes installed as formula `php` instead of `php@X.Y` – then its path is `opt/php/sbin/php-fpm`; Hafen asks each php-fpm for its actual version. Xdebug comes from the tap shivammathur/extensions and is loaded via an ini file in the conf.d folder of its PHP version.")),
+                .paragraph(String(localized: "If `php` is already installed from another tap (e.g. homebrew/core), Homebrew refuses to install `shivammathur/php/php` next to it. When that tap offers the requested version, Hafen runs `brew upgrade php` instead; otherwise `php` has to be uninstalled first.")),
                 .heading(String(localized: "Elsewhere on the system")),
                 .bullet(String(localized: "**/etc/hosts**: the block between `# BEGIN Hafen` and `# END Hafen` with the domains of all active projects.")),
                 .bullet(String(localized: "**~/Library/Application Support/Caddy**: Caddy’s own data – the local certificate authority, the issued certificates and autosave.json, a copy of the configuration loaded last.")),

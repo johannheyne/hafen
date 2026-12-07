@@ -1139,3 +1139,9 @@
 "Search help" = "Hilfe durchsuchen";
 "No Topic Selected" = "Kein Thema ausgewählt";
 "Open Hafen Help" = "Hafen-Hilfe öffnen";
+
+/* ===== PHP: php aus fremdem Tap ===== */
+"The formula php is installed from the tap %@ and conflicts with shivammathur/php/php, so PHP %@ can’t be installed next to it. Uninstalling it (brew uninstall php) would be required – packages that depend on it, such as composer, may need to be uninstalled first." = "Die Formel php ist aus dem Tap %@ installiert und kollidiert mit shivammathur/php/php, daher kann PHP %@ nicht daneben installiert werden. Dafür müsste sie deinstalliert werden (brew uninstall php) – davon abhängige Pakete wie composer müssen eventuell zuerst deinstalliert werden.";
+"PHP %@ (formula php from %@) would be replaced by PHP %@ and is still used by: %@. Please assign a different PHP version to these projects first, or install php@%@." = "PHP %@ (Formel php aus %@) würde durch PHP %@ ersetzt und wird noch verwendet von: %@. Bitte weise diesen Projekten zuerst eine andere PHP-Version zu oder installiere php@%@.";
+"php is installed from %@, which also provides PHP %@ – upgrading it instead of installing from shivammathur/php.\n" = "php ist aus %@ installiert, das auch PHP %@ liefert – es wird aktualisiert, statt aus shivammathur/php zu installieren.\n";
+"If `php` is already installed from another tap (e.g. homebrew/core), Homebrew refuses to install `shivammathur/php/php` next to it. When that tap offers the requested version, Hafen runs `brew upgrade php` instead; otherwise `php` has to be uninstalled first." = "Ist `php` bereits aus einem anderen Tap (z. B. homebrew/core) installiert, weigert sich Homebrew, `shivammathur/php/php` daneben zu installieren. Bietet dieser Tap die gewünschte Version, führt Hafen stattdessen `brew upgrade php` aus; andernfalls muss `php` zuerst deinstalliert werden.";
