@@ -8,16 +8,16 @@
 #                   Notarisiert die App, stapelt das Ticket und erzeugt das notarisierte build/Hafen.dmg zum Verteilen.
 #   DMG             Auf 1 setzen, um auch ohne NOTARY_PROFILE build/Hafen.dmg zu erzeugen (z. B. lokales Test-DMG;
 #                   mit SIGN_IDENTITY signiert, sonst nur Ad-hoc-Signatur der App, ohne Notarisierung).
-#   VERSION         CFBundleShortVersionString (Standard: 1.0)
-#   BUILD_NUMBER    CFBundleVersion (Standard: 1)
+#   VERSION         CFBundleShortVersionString (Standard: 1.1)
+#   BUILD_NUMBER    CFBundleVersion (Standard: 2)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 DMG="${DMG:-}"
-VERSION="${VERSION:-1.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-1}"
+VERSION="${VERSION:-1.1}"
+BUILD_NUMBER="${BUILD_NUMBER:-2}"
 
 # Prüfungen vor dem (langsamen) Bauen
 if [ -n "$NOTARY_PROFILE" ] && [ -z "$SIGN_IDENTITY" ]; then
