@@ -155,6 +155,7 @@ struct ProjectDetailView: View {
             }
         }
         .formStyle(.grouped)
+        .themedContentBackground()
         .navigationTitle(project.name)
         .sheet(isPresented: $confirmDelete) {
             DeleteProjectSheet(project: project) { dropDatabase in
@@ -266,7 +267,7 @@ private struct DeleteProjectSheet: View {
                 Button { dismiss() } label: {
                     Text("Cancel").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 .padding(.top, 16)
             }

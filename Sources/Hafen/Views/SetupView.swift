@@ -133,6 +133,12 @@ struct SetupView: View {
                         get: { engine.settings.showMenuBarIcon },
                         set: { engine.settings.showMenuBarIcon = $0; engine.saveSettings() }))
                         .infoButton(.menuBar)
+                    Picker("Appearance", selection: Binding(
+                        get: { engine.settings.theme },
+                        set: { engine.settings.theme = $0; engine.saveSettings() })) {
+                        Text("Standard").tag(AppTheme.standard)
+                        Text("Dark Slate").tag(AppTheme.darkSlate)
+                    }
                     Picker("Maximum size per log file", selection: Binding(
                         get: { engine.settings.logLimitMB },
                         set: { engine.settings.logLimitMB = $0; engine.saveSettings(); LogTrimmer.trimAll(limitMB: $0) })) {
@@ -289,6 +295,7 @@ struct SetupView: View {
                 }
             }
             .formStyle(.grouped)
+            .themedContentBackground()
 
             HStack {
                 if let busy = engine.busy {

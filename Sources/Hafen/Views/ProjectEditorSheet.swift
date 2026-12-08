@@ -161,6 +161,7 @@ struct ProjectEditorSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .themedContentBackground()
 
             if let validationError {
                 Text(validationError).foregroundStyle(.red).font(.appCallout).padding(.horizontal, 20)

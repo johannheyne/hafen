@@ -67,6 +67,7 @@ struct HafenApp: App {
                 .environmentObject(engine)
                 .appStyle()
                 .frame(minWidth: 820, minHeight: 520)
+                .appTheme(engine.settings.theme)
                 .onAppear { delegate.engine = engine }
         }
         .commands {
@@ -97,12 +98,14 @@ struct HafenApp: App {
                 .environmentObject(engine)
                 .appStyle()
                 .frame(minWidth: 700, minHeight: 400)
+                .appTheme(engine.settings.theme)
         }
 
         Window("Hafen Help", id: HelpWindow.id) {
             HelpWindow(navigator: engine.help)
                 .environmentObject(engine)
                 .frame(minWidth: 720, minHeight: 460)
+                .appTheme(engine.settings.theme)
         }
         .defaultSize(width: 940, height: 640)
     }

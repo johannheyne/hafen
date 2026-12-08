@@ -38,6 +38,9 @@ struct ContentView: View {
     /// Gerade gezogener Ordner (nil = Projekt oder nichts); bestimmt, ob beim Ablegen auf einem Ordner
     /// auch „davor/danach einordnen“ möglich ist.
     @State private var draggedFolder: String?
+    @Environment(\.appTheme) private var theme
+    /// Auswahl der Seitenleiste ist hervorgehoben (Fenster aktiv, Liste fokussiert); nur für „Dark Slate“ gepflegt.
+    @State private var sidebarEmphasized = false
 
     /// Suche in Name, Domains, Ordner, Datenbank und PHP-Version (mehrere Begriffe = alle müssen passen).
     private var filteredProjects: [Project] {
@@ -164,6 +167,7 @@ struct ContentView: View {
                 .safeAreaInset(edge: .top, spacing: 0) { sidebarSearchBar }
                 .safeAreaInset(edge: .bottom) { ServiceStatusView().padding(10) }
                 .navigationSplitViewColumnWidth(min: 240, ideal: 280)
+                .themedSidebarBackground()
                 .toolbar(removing: .sidebarToggle)
         } detail: {
             if let id = selection, let project = engine.projects.first(where: { $0.id == id }) {
@@ -293,6 +297,7 @@ extension ContentView {
                 .fontWeight(.medium)
                 .padding(.vertical, 4)
                 .tag(SidebarItem.overview)
+                .sidebarSelectionBackground(isSelected: selection == nil, emphasized: sidebarEmphasized)
                 .help("Show the overview (or press Esc in the list)")
             ForEach(groups.filter { ProjectRules.parentGroup($0) == nil }, id: \.self) { group in
                 let isOpen = expanded(group)
@@ -338,6 +343,7 @@ extension ContentView {
                 .collapsible(false)
             }
         }
+        .background(SidebarSelectionAccessor(theme: theme, emphasized: $sidebarEmphasized))
     }
 
     /// Inhalt eines Ordners: zuerst die Unterordner (rekursiv), dann die Projekte direkt darin.
@@ -477,6 +483,7 @@ extension ContentView {
         ProjectRow(project: project, chevronSlot: chevronSlot)
             .padding(.leading, inset(depth))
             .tag(SidebarItem.project(project.id))
+            .sidebarSelectionBackground(isSelected: selection == project.id, emphasized: sidebarEmphasized)
             // `.draggable` statt `.onDrag`: `.onDrag` schluckt in List-Zeilen unter macOS den Klick auf Text
             // und Statuspunkt, sodass sich das Projekt nicht mehr auswählen lässt. Die Nutzlast wird erst
             // beim Ziehbeginn ausgewertet und setzt dabei den Ordner-Ziehzustand zurück.
@@ -809,6 +816,7 @@ struct StartWithAllBadge: View {
 
 struct ServiceStatusView: View {
     @EnvironmentObject var engine: Engine
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         let running = engine.processes.running
@@ -831,7 +839,8 @@ struct ServiceStatusView: View {
         }
         .padding(8)
         .overlay(alignment: .topTrailing) { HelpButton(.serviceStatus).padding(6) }
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .background(theme == .darkSlate ? AnyShapeStyle(Color.slateStatus) : AnyShapeStyle(.background.secondary),
+                    in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func label(_ name: String) -> String {

@@ -31,6 +31,7 @@ struct OverviewView: View {
             .padding(.vertical, 48)
             .frame(maxWidth: .infinity)
         }
+        .themedContentBackground()
         .navigationTitle(Text(verbatim: "Hafen"))
     }
 

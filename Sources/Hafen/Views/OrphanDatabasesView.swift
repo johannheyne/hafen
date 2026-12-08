@@ -43,6 +43,7 @@ struct OrphanDatabasesView: View {
                 }
             }
             .formStyle(.grouped)
+            .themedContentBackground()
 
             HStack {
                 if let busy = engine.busy {

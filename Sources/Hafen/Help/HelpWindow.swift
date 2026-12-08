@@ -27,6 +27,7 @@ struct HelpWindow: View {
             }
             .searchable(text: $navigator.searchText, placement: .sidebar, prompt: "Search help")
             .navigationSplitViewColumnWidth(min: 220, ideal: 270)
+            .themedSidebarBackground()
         } detail: {
             if let id = navigator.selection, let topic = HelpCatalog.topic(id) {
                 HelpArticleView(topic: topic) { navigator.show($0) }
@@ -88,5 +89,6 @@ private struct HelpArticleView: View {
             .padding(28)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .themedContentBackground()
     }
 }

@@ -332,6 +332,15 @@ final class CodableTests: XCTestCase {
         XCTAssertEqual(decoded, p)
     }
 
+    func testThemeDefaultsAndRoundTrip() throws {
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).theme, .standard)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"theme":"unbekannt"}"#.utf8)).theme, .standard)
+        var s = AppSettings()
+        s.theme = .darkSlate
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(decoded.theme, .darkSlate)
+    }
+
     func testAppSettingsFromEmptyJSON() throws {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)), AppSettings())
         let d = AppSettings()

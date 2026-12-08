@@ -37,6 +37,7 @@ struct LogView: View {
                 .onChange(of: content) { proxy.scrollTo("end", anchor: .bottom) }
             }
         }
+        .themedContentBackground()
         .onAppear(perform: reload)
         .onChange(of: selected) { loadContent() }
     }

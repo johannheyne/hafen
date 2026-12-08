@@ -92,6 +92,7 @@ private struct HelpPopover: View {
             .padding(.vertical, 10)
         }
         .frame(width: 400)
+        .themedPopoverBackground()
     }
 }
 

@@ -86,6 +86,7 @@ struct WPressImportSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .themedContentBackground()
             .disabled(importing)
 
             if let validationError {

@@ -185,6 +185,14 @@ struct PHPSettings: Codable, Hashable {
     }
 }
 
+/// Farbschema der App.
+enum AppTheme: String, Codable, CaseIterable {
+    /// Folgt dem System (hell/dunkel).
+    case standard
+    /// Eigenes dunkles Schema in Schiefertönen.
+    case darkSlate
+}
+
 struct AppSettings: Codable, Hashable {
     var mysqlPort: Int = 3306
     var adminerPort: Int = 8090
@@ -214,6 +222,8 @@ struct AppSettings: Codable, Hashable {
     var lanAccessNetwork: String?
     /// Info-Buttons (ⓘ) neben den Einstellungen anzeigen (Hilfe-Popover).
     var showHelpButtons = true
+    /// Farbschema der App (unbekannte Werte in settings.json fallen auf „Standard“ zurück).
+    var theme: AppTheme = .standard
 
     init() {}
 
@@ -234,6 +244,7 @@ struct AppSettings: Codable, Hashable {
         lanAccess = try c.decodeIfPresent(Bool.self, forKey: .lanAccess) ?? defaults.lanAccess
         lanAccessNetwork = try c.decodeIfPresent(String.self, forKey: .lanAccessNetwork)
         showHelpButtons = try c.decodeIfPresent(Bool.self, forKey: .showHelpButtons) ?? defaults.showHelpButtons
+        theme = (try c.decodeIfPresent(String.self, forKey: .theme)).flatMap(AppTheme.init(rawValue:)) ?? defaults.theme
     }
 
     /// Wird das Projekt bei „Alle Server starten“ mitgestartet? Projekt vor Ordner (innerster zuerst)
