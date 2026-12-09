@@ -22,13 +22,27 @@ extension View {
 /// Toolbar-Einträge (dort `.buttonStyle(.automatic)`) sind nicht betroffen.
 struct AppButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label
-                .padding(.horizontal, 8)
-                .offset(y: 1)
+        AppButton(configuration: configuration)
+    }
+
+    private struct AppButton: View {
+        let configuration: PrimitiveButtonStyleConfiguration
+        @Environment(\.appTheme) private var theme
+        @Environment(\.keyboardShortcut) private var shortcut
+
+        var body: some View {
+            // Schrifthöhe angleichen: im nativen Button 1 pt tiefer, auf der Schiefer-Fläche 1 pt höher –
+            // so steht der Text wie im nativen Standard-Button („Im Browser öffnen“) daneben.
+            let slate = theme == .darkSlate && shortcut != .defaultAction
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label
+                    .imageScale(.medium)   // Symbole etwas kleiner als im übrigen Fenster
+                    .padding(.horizontal, 8)
+                    .offset(y: slate ? -1 : 1)
+            }
+                .buttonStyle(ThemedBorderedButtonStyle())
+                .controlSize(.large)
         }
-            .buttonStyle(ThemedBorderedButtonStyle())
-            .controlSize(.large)
     }
 }
 

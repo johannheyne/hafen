@@ -6,6 +6,8 @@ struct HelpWindow: View {
 
     @EnvironmentObject private var engine: Engine
     @ObservedObject var navigator: HelpNavigator
+    @Environment(\.appTheme) private var theme
+    @State private var sidebarEmphasized = false
 
     private var chapters: [HelpChapter] { HelpCatalog.search(navigator.searchText) }
 
@@ -15,11 +17,15 @@ struct HelpWindow: View {
                 ForEach(chapters) { chapter in
                     Section(chapter.title) {
                         ForEach(chapter.topics) { topic in
-                            Text(topic.title).tag(topic.id)
+                            Text(topic.title)
+                                .tag(topic.id)
+                                .sidebarSelectionBackground(isSelected: navigator.selection == topic.id,
+                                                            emphasized: sidebarEmphasized)
                         }
                     }
                 }
             }
+            .background(SidebarSelectionAccessor(theme: theme, emphasized: $sidebarEmphasized))
             .overlay {
                 if chapters.isEmpty {
                     ContentUnavailableView.search(text: navigator.searchText)

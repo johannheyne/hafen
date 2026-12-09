@@ -76,16 +76,24 @@ struct ContentView: View {
                 set: { if !isSearching { setCollapsed(group, !$0) } })
     }
 
+    private var sidebarToggle: some View {
+        Button {
+            withAnimation { columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly }
+        } label: {
+            Label("Toggle Sidebar", systemImage: "sidebar.left")
+        }
+        .labelStyle(.iconOnly)
+        .help("Show or hide the sidebar")
+    }
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Button {
-                withAnimation { columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly }
-            } label: {
-                Label("Toggle Sidebar", systemImage: "sidebar.left")
-            }
-            .labelStyle(.iconOnly)
-            .help("Show or hide the sidebar")
+        // Ab macOS 26 ohne die gemeinsame (Glas-)Fläche hinter dem Symbol.
+        if #available(macOS 26, *) {
+            ToolbarItem(placement: .navigation) { sidebarToggle }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .navigation) { sidebarToggle }
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Group {
