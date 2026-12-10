@@ -469,3 +469,15 @@ final class CodableTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s)), s)
     }
 }
+
+final class DatabaseBackupURLTests: XCTestCase {
+    func testBackupURLUsesProjectFolderAndTimestamp() throws {
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 12; comps.day = 5
+        comps.hour = 9; comps.minute = 7; comps.second = 3
+        let date = try XCTUnwrap(Calendar.current.date(from: comps))
+        let project = try JSONDecoder().decode(Project.self, from: Data(#"{"name":"Kunde","documentRoot":"/tmp/kunde"}"#.utf8))
+        let url = Engine.databaseBackupURL(for: project, database: "kunde_db", date: date)
+        XCTAssertEqual(url.path, "/tmp/kunde/kunde_db-2026-12-05-090703.sql")
+    }
+}

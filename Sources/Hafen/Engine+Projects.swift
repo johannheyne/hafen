@@ -71,8 +71,30 @@ extension Engine {
         return ok
     }
 
-    func delete(_ project: Project, dropDatabase: Bool) async {
+    /// Pfad der SQL-Sicherung, die vor dem Entfernen im Projektordner abgelegt wird:
+    /// `<documentRoot>/<dbname>-<yyyy-MM-dd-HHmmss>.sql` (lokale Zeitzone).
+    nonisolated static func databaseBackupURL(for project: Project, database: String, date: Date = Date()) -> URL {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        return URL(fileURLWithPath: project.documentRoot, isDirectory: true)
+            .appendingPathComponent("\(database)-\(formatter.string(from: date)).sql")
+    }
+
+    func delete(_ project: Project, dropDatabase: Bool, backupDatabase: Bool = true) async {
         await perform(String(localized: "Removing project …")) {
+            // Zuerst die Datenbank sichern; scheitert das, wird nichts entfernt.
+            if backupDatabase, let db = project.database {
+                var isDir: ObjCBool = false
+                if FileManager.default.fileExists(atPath: project.documentRoot, isDirectory: &isDir), isDir.boolValue {
+                    do {
+                        try await startDatabase().export(database: db.name, to: Self.databaseBackupURL(for: project, database: db.name))
+                    } catch {
+                        throw HafenError(String(localized: "The database \(db.name) could not be backed up to the project folder, so the project was not removed: \(error.localizedDescription)"))
+                    }
+                }
+            }
             // Zugangsdaten zuerst merken: Scheitert ein späterer Schritt, bleibt die Datenbank
             // unter „Nicht zugeordnete Datenbanken“ auffindbar und zuordenbar.
             if let db = project.database {

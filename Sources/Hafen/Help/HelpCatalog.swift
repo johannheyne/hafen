@@ -336,7 +336,8 @@ extension HelpCatalog {
                 summary: String(localized: "“Delete…” removes the project from Hafen. The files in its folder are always kept."),
                 blocks: [
                     .bullet(String(localized: "**Remove Project Only (Keep Database)**: the database stays on the server. Hafen remembers its credentials; it then appears under “Unassigned Databases” and can be assigned to a project again later, with the same password.")),
-                    .bullet(String(localized: "**Delete Project and Database**: also deletes the database and its user permanently. Export the database first if you might need it.")),
+                    .bullet(String(localized: "**Delete Project and Database**: also deletes the database and its user permanently.")),
+                    .paragraph(String(localized: "In both cases Hafen first saves a SQL backup of the database as “<database name>-<date-time>.sql” in the project folder. If the backup fails, nothing is removed. The file lies in the project folder, so delete it when you no longer need it and don’t deploy it with the project.")),
                     .paragraph(String(localized: "In both cases the domains are removed from /etc/hosts (administrator password) and from the web server configuration.")),
                 ],
                 related: [.unassignedDatabases, .databaseExport, .projectActive]),

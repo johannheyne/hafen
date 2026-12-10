@@ -247,7 +247,9 @@ private struct DeleteProjectSheet: View {
             Text("Remove “\(project.name)”?")
                 .font(.headline)
                 .multilineTextAlignment(.center)
-            Text("The project files in the folder are always kept.")
+            Text(project.database != nil
+                 ? String(localized: "The project files in the folder are always kept. A backup of the database is saved in the project folder.")
+                 : String(localized: "The project files in the folder are always kept."))
                 .font(.appCallout)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

@@ -292,7 +292,7 @@ extension Engine {
             let failed = error is CancelledImport ? nil : error.localizedDescription
             if let failed { log.line(String(localized: "Error: \(failed)")) }
             if let scriptFile { try? fm.removeItem(at: scriptFile) }
-            if projectAdded { await delete(project, dropDatabase: true) }
+            if projectAdded { await delete(project, dropDatabase: true, backupDatabase: false) }
             // Ordner war neu oder leer: wieder entfernen bzw. leeren.
             if folderExisted {
                 for item in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] {

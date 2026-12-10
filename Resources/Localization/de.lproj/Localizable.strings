@@ -133,6 +133,8 @@
 "Stop Folder" = "Ordner beenden";
 "Database" = "Datenbank";
 "on" = "an";
+"The project files in the folder are always kept. A backup of the database is saved in the project folder." = "Die Projektdateien im Ordner bleiben in jedem Fall erhalten. Eine Sicherung der Datenbank wird im Projektordner abgelegt.";
+"The database %@ could not be backed up to the project folder, so the project was not removed: %@" = "Die Datenbank %1$@ konnte nicht im Projektordner gesichert werden, daher wurde das Projekt nicht entfernt: %2$@";
 "Remove “%@”?" = "„%@“ entfernen?";
 "%lld update(s) available – open Setup" = "%lld Update(s) verfügbar – Einrichtung öffnen";
 "Password" = "Passwort";
@@ -697,7 +699,8 @@
 "Deleting a Project" = "Projekt löschen";
 "“Delete…” removes the project from Hafen. The files in its folder are always kept." = "„Löschen …“ entfernt das Projekt aus Hafen. Die Dateien in seinem Ordner bleiben in jedem Fall erhalten.";
 "**Remove Project Only (Keep Database)**: the database stays on the server. Hafen remembers its credentials; it then appears under “Unassigned Databases” and can be assigned to a project again later, with the same password." = "**Nur Projekt entfernen (Datenbank erhalten)**: Die Datenbank bleibt auf dem Server. Hafen merkt sich ihre Zugangsdaten; sie erscheint dann unter „Nicht zugeordnete Datenbanken“ und lässt sich später wieder einem Projekt zuordnen – mit demselben Passwort.";
-"**Delete Project and Database**: also deletes the database and its user permanently. Export the database first if you might need it." = "**Projekt und Datenbank löschen**: löscht zusätzlich die Datenbank und ihren Benutzer endgültig. Exportiere die Datenbank vorher, falls du sie noch brauchen könntest.";
+"**Delete Project and Database**: also deletes the database and its user permanently." = "**Projekt und Datenbank löschen**: löscht zusätzlich die Datenbank und ihren Benutzer endgültig.";
+"In both cases Hafen first saves a SQL backup of the database as “<database name>-<date-time>.sql” in the project folder. If the backup fails, nothing is removed. The file lies in the project folder, so delete it when you no longer need it and don’t deploy it with the project." = "In beiden Fällen legt Hafen vorher eine SQL-Sicherung der Datenbank als „<Datenbankname>-<Datum-Uhrzeit>.sql“ im Projektordner ab. Schlägt die Sicherung fehl, wird nichts entfernt. Die Datei liegt im Projektordner – lösche sie, wenn du sie nicht mehr brauchst, und liefere sie nicht mit dem Projekt aus.";
 "In both cases the domains are removed from /etc/hosts (administrator password) and from the web server configuration." = "In beiden Fällen werden die Domains aus /etc/hosts (Administrator-Passwort) und aus der Webserver-Konfiguration entfernt.";
 "Limits and options of PHP for this project only." = "Grenzwerte und Optionen von PHP nur für dieses Projekt.";
 "Hafen passes these values with every request to PHP-FPM (as FastCGI parameter PHP_VALUE) – always all of them, so values of another project running in the same PHP process don’t carry over. Changes take effect immediately after saving; PHP doesn’t need to restart." = "Hafen übergibt diese Werte bei jeder Anfrage an PHP-FPM (als FastCGI-Parameter PHP_VALUE) – immer alle, damit Werte eines anderen Projekts im selben PHP-Prozess nicht hängen bleiben. Änderungen wirken sofort nach dem Speichern; PHP muss nicht neu starten.";
