@@ -325,10 +325,93 @@ extension Engine {
         }
     }
 
+    /// Importiert einen SQL-Dump. Bei WordPress-Projekten (wp-config.php mit `$table_prefix`) werden
+    /// Tabellenpräfix und URLs des Dumps an das Projekt angepasst (siehe `SQLImportAdapter`).
     func importDatabase(into project: Project, from file: URL, replace: Bool) async {
         guard let db = project.database else { return }
         await perform(String(localized: "Importing \(file.lastPathComponent) into \(db.name) …")) {
-            try await startDatabase().importDump(file, into: db.name, replace: replace)
+            let server = try await startDatabase()
+            guard let newPrefix = WordPressSite.configuredTablePrefix(documentRoot: project.documentRoot) else {
+                try await server.importDump(file, into: db.name, replace: replace)
+                return
+            }
+            try await importWordPressDump(file, into: project, database: db, newPrefix: newPrefix,
+                                          server: server, replace: replace)
+        }
+    }
+
+    private func importWordPressDump(_ file: URL, into project: Project, database db: DatabaseInfo, newPrefix: String,
+                                     server: DatabaseServer, replace: Bool) async throws {
+        let fm = FileManager.default
+        let log = ImportLog(name: "sql-import", title: "SQL import")
+        var tempFiles: [URL] = []
+        defer { for f in tempFiles { try? fm.removeItem(at: f) } }
+
+        func throttle(_ label: String) -> (Int64, Int64) -> Void {
+            let t = PercentThrottle { [weak self] p in
+                Task { @MainActor in
+                    guard let self, self.busy?.hasPrefix(label) == true else { return }
+                    self.busy = "\(label) \(p) %"
+                }
+            }
+            return { t.report($0, $1) }
+        }
+
+        let newURL = "\(project.https ? "https" : "http")://\(project.primaryDomain)"
+        log.line(String(localized: "File: \(file.path)\nDatabase: \(db.name), table prefix of the project: \(newPrefix), URL: \(newURL)"))
+        do {
+            try fm.createDirectory(at: Paths.tmp, withIntermediateDirectories: true)
+            var source = file
+            if file.pathExtension.lowercased() == "gz" {
+                busy = String(localized: "Unpacking dump …")
+                let unpacked = Paths.tmp.appendingPathComponent("sql-import-\(UUID().uuidString).sql")
+                tempFiles.append(unpacked)
+                let r = await Shell.run("/bin/bash", ["-c", "gzip -dc \"$1\" > \"$2\"", "bash", file.path, unpacked.path])
+                guard r.ok else { throw HafenError(String(localized: "Couldn’t unpack \(file.lastPathComponent):\n\(r.output.suffix(800))")) }
+                source = unpacked
+            }
+
+            let analyzeLabel = String(localized: "Analyzing dump …")
+            busy = analyzeLabel
+            let report = throttle(analyzeLabel)
+            let input = source
+            let analysis = try await Task.detached { try SQLImportAdapter.analyze(file: input, progress: report) }.value
+            let plan = SQLImportAdapter.Plan(analysis: analysis, newPrefix: newPrefix, newURL: newURL)
+
+            if let old = analysis.prefix {
+                log.line(String(localized: "Table prefix: \(old) → \(newPrefix) (\(plan.renamedTables.count) tables)"))
+            } else {
+                log.line(String(localized: "No WordPress tables found in the dump – table prefix unchanged."))
+            }
+            if analysis.siteURL == nil && analysis.homeURL == nil {
+                log.line(String(localized: "No URL found in the dump (siteurl/home)."))
+            }
+            for url in plan.urls { log.line(String(localized: "URL: \(url.old) → \(url.new)")) }
+
+            var dump = source
+            if plan.isEmpty {
+                log.line(String(localized: "The dump already matches the project – imported unchanged."))
+            } else {
+                let collations = (try? await server.supportedCollations()) ?? []
+                let adapted = Paths.tmp.appendingPathComponent("sql-import-\(UUID().uuidString)-adapted.sql")
+                tempFiles.append(adapted)
+                let adaptLabel = String(localized: "Adapting dump to the project …")
+                busy = adaptLabel
+                let report2 = throttle(adaptLabel)
+                let changed = try await Task.detached {
+                    try SQLImportAdapter.rewrite(source: input, destination: adapted, plan: plan,
+                                                 supportedCollations: collations, progress: report2)
+                }.value
+                log.line(String(localized: "\(changed) SQL statements adapted."))
+                dump = adapted
+            }
+
+            busy = String(localized: "Importing database …")
+            try await server.importDump(dump, into: db.name, replace: replace)
+            log.line(String(localized: "Import complete."))
+        } catch {
+            log.line(String(localized: "Error: \(error.localizedDescription)"))
+            throw error
         }
     }
 }

@@ -475,45 +475,15 @@ enum WPressReplacements {
         // Sites-Pfad (ai1wm_blog_sites_url() → ai1wm_blog_uploads_url()).
         values.addVariants("/wp-content/uploads/", "/\(uploadsPath)/")
 
-        // Site-URL und Home-URL (gleicher Aufbau).
-        func addURLs(_ urls: [String], newURL: String) {
-            for baseURL in urls {
-                for url in [baseURL, wwwInversion(baseURL)] {
-                    let old = PHPURL(url)
-                    let new = PHPURL(newURL)
-                    let oldDomain = old.host ?? ""
-                    let newDomain = new.host ?? ""
-                    let oldPath = old.path ?? ""
-                    let newPath = new.path ?? ""
-                    let newScheme = new.scheme ?? ""
-
-                    raw.add("'\(oldDomain)','\(trailingslashit(oldPath))'", "'\(newDomain)','\(trailingslashit(newPath))'")
-                    values.add("='\(oldDomain)\(untrailingslashit(oldPath))", "='\(newDomain)\(untrailingslashit(newPath))")
-                    values.add("=\"\(oldDomain)\(untrailingslashit(oldPath))", "=\"\(newDomain)\(untrailingslashit(newPath))")
-
-                    let oldSchemes = ["http", "https", ""]
-                    let newSchemes = [newScheme, newScheme, ""]
-                    for i in 0..<oldSchemes.count {
-                        values.addVariants(urlScheme(untrailingslashit(url), oldSchemes[i]),
-                                           urlScheme(untrailingslashit(newURL), newSchemes[i]))
-                    }
-
-                    if !package.noEmailReplace {
-                        values.add("@\(oldDomain)", ireplace("@\(newDomain)", "@www.", "@"))
-                    }
-                }
-            }
-        }
-
         var siteURLs: [String] = []
         if let s = package.siteURL, !phpEmpty(s) { siteURLs.append(s) }
         if let s = package.internalSiteURL, !phpEmpty(s), isAbsoluteURL(s) { siteURLs.append(s) }
-        addURLs(siteURLs, newURL: newSiteURL)
+        addURLs(siteURLs, newURL: newSiteURL, emailReplace: !package.noEmailReplace, values: &values, raw: &raw)
 
         var homeURLs: [String] = []
         if let s = package.homeURL, !phpEmpty(s) { homeURLs.append(s) }
         if let s = package.internalHomeURL, !phpEmpty(s), isAbsoluteURL(s) { homeURLs.append(s) }
-        addURLs(homeURLs, newURL: newHomeURL)
+        addURLs(homeURLs, newURL: newHomeURL, emailReplace: !package.noEmailReplace, values: &values, raw: &raw)
 
         // Uploads-URL.
         if let uploads = package.uploadsURL, !phpEmpty(uploads) {
@@ -554,6 +524,48 @@ enum WPressReplacements {
         }
 
         return (values.pairs, raw.pairs)
+    }
+
+    /// Nur die URL-Paare (alte Site-/Home-URLs → neue URL, mit allen Varianten) – z. B. für den Import
+    /// eines einfachen SQL-Dumps, zu dem es kein Paket gibt. Gleicher Aufbau wie in `pairs(package:…)`.
+    static func urlPairs(siteURLs: [String], newSiteURL: String, homeURLs: [String], newHomeURL: String,
+                         emailReplace: Bool = true) -> [(String, String)] {
+        var values = PairList()
+        var raw = PairList()
+        addURLs(siteURLs.filter { !phpEmpty($0) }, newURL: newSiteURL, emailReplace: emailReplace, values: &values, raw: &raw)
+        addURLs(homeURLs.filter { !phpEmpty($0) }, newURL: newHomeURL, emailReplace: emailReplace, values: &values, raw: &raw)
+        return values.pairs
+    }
+
+    /// Site-URL und Home-URL (gleicher Aufbau).
+    private static func addURLs(_ urls: [String], newURL: String, emailReplace: Bool,
+                                values: inout PairList, raw: inout PairList) {
+        for baseURL in urls {
+            for url in [baseURL, wwwInversion(baseURL)] {
+                let old = PHPURL(url)
+                let new = PHPURL(newURL)
+                let oldDomain = old.host ?? ""
+                let newDomain = new.host ?? ""
+                let oldPath = old.path ?? ""
+                let newPath = new.path ?? ""
+                let newScheme = new.scheme ?? ""
+
+                raw.add("'\(oldDomain)','\(trailingslashit(oldPath))'", "'\(newDomain)','\(trailingslashit(newPath))'")
+                values.add("='\(oldDomain)\(untrailingslashit(oldPath))", "='\(newDomain)\(untrailingslashit(newPath))")
+                values.add("=\"\(oldDomain)\(untrailingslashit(oldPath))", "=\"\(newDomain)\(untrailingslashit(newPath))")
+
+                let oldSchemes = ["http", "https", ""]
+                let newSchemes = [newScheme, newScheme, ""]
+                for i in 0..<oldSchemes.count {
+                    values.addVariants(urlScheme(untrailingslashit(url), oldSchemes[i]),
+                                       urlScheme(untrailingslashit(newURL), newSchemes[i]))
+                }
+
+                if emailReplace {
+                    values.add("@\(oldDomain)", ireplace("@\(newDomain)", "@www.", "@"))
+                }
+            }
+        }
     }
 
     /// Liste mit `in_array`-Prüfung: ein alter Wert wird nur beim ersten Mal übernommen.

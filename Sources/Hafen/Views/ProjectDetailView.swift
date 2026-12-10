@@ -166,7 +166,7 @@ struct ProjectDetailView: View {
         .sheet(isPresented: Binding(get: { importFile != nil }, set: { if !$0 { importFile = nil } })) {
             ConfirmSheet(
                 title: String(localized: "Import “\(importFile?.lastPathComponent ?? "")” into \(project.database?.name ?? "")?"),
-                message: String(localized: "Emptying deletes all tables in the database. Without emptying, only tables contained in the dump are replaced. Tip: export first."),
+                message: String(localized: "Emptying deletes all tables in the database. Without emptying, only tables contained in the dump are replaced. For WordPress projects, URLs and the table prefix in the dump are adapted to the project. Tip: export first."),
                 actions: [
                     ConfirmAction(title: String(localized: "Empty Database and Import")) {
                         if let file = importFile { Task { await engine.importDatabase(into: project, from: file, replace: true) } }

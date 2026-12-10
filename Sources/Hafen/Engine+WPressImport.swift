@@ -78,7 +78,7 @@ enum WPressImport {
 }
 
 /// Fortschrittsmeldung, gedrosselt auf ganze Prozent; thread-sicher.
-private final class PercentThrottle: @unchecked Sendable {
+final class PercentThrottle: @unchecked Sendable {
     private let lock = NSLock()
     private var last = -1
     private let handler: @Sendable (Int) -> Void

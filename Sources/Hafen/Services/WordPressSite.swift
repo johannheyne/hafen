@@ -81,6 +81,23 @@ enum WordPressSite {
     static func load(documentRoot: String) -> WordPressInfo? {
         let root = URL(fileURLWithPath: documentRoot, isDirectory: true)
         let htaccess = try? String(contentsOf: root.appendingPathComponent(".htaccess"), encoding: .utf8)
+        return detect(htaccess: htaccess, wpConfig: wpConfig(root: root, htaccess: htaccess))
+    }
+
+    /// `$table_prefix` aus der wp-config.php des Projekts – `nil`, wenn es keine wp-config.php gibt oder
+    /// das Präfix darin nicht lesbar ist (dann gilt das Projekt beim SQL-Import nicht als WordPress).
+    static func configuredTablePrefix(documentRoot: String) -> String? {
+        let root = URL(fileURLWithPath: documentRoot, isDirectory: true)
+        let htaccess = try? String(contentsOf: root.appendingPathComponent(".htaccess"), encoding: .utf8)
+        return wpConfig(root: root, htaccess: htaccess).flatMap(tablePrefix(wpConfig:))
+    }
+
+    /// `$table_prefix` aus dem Text einer wp-config.php (auskommentierte Zeilen zählen nicht).
+    static func tablePrefix(wpConfig: String) -> String? {
+        firstMatch(#"\$table_prefix\s*=\s*['"]([A-Za-z0-9_]+)['"]"#, in: activeLines(wpConfig))
+    }
+
+    private static func wpConfig(root: URL, htaccess: String?) -> String? {
         var candidates = [root.appendingPathComponent("wp-config.php")]
         if let base = htaccess.flatMap({ firstMatch(#"(?mi)^\s*RewriteBase\s+(\S+)"#, in: activeLines($0)) }),
            normalizedBase(base) != "/" {
@@ -94,8 +111,7 @@ enum WordPressSite {
            !fm.fileExists(atPath: parent.appendingPathComponent("wp-settings.php").path) {
             candidates.append(parent.appendingPathComponent("wp-config.php"))
         }
-        let wpConfig = candidates.lazy.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.first
-        return detect(htaccess: htaccess, wpConfig: wpConfig)
+        return candidates.lazy.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.first
     }
 
     /// Regeln für ein Projekt (liest dafür die Dateien).

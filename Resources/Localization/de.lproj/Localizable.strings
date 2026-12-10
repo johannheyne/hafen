@@ -15,7 +15,7 @@
 "Clear All" = "Alle leeren";
 "Delete Permanently" = "Endgültig löschen";
 "Remove Project Only (Keep Database)" = "Nur Projekt entfernen (Datenbank erhalten)";
-"Emptying deletes all tables in the database. Without emptying, only tables contained in the dump are replaced. Tip: export first." = "Beim Leeren werden alle Tabellen der Datenbank gelöscht. Ohne Leeren werden nur Tabellen ersetzt, die im Dump enthalten sind. Tipp: vorher exportieren.";
+"Emptying deletes all tables in the database. Without emptying, only tables contained in the dump are replaced. For WordPress projects, URLs and the table prefix in the dump are adapted to the project. Tip: export first." = "Beim Leeren werden alle Tabellen der Datenbank gelöscht. Ohne Leeren werden nur Tabellen ersetzt, die im Dump enthalten sind. Bei WordPress-Projekten werden URLs und Tabellenpräfix im Dump an das Projekt angepasst. Tipp: vorher exportieren.";
 "Error" = "Fehler";
 "PHP settings" = "PHP-Einstellungen";
 "Show logs" = "Logs anzeigen";
@@ -1194,3 +1194,16 @@
 "Runs WordPress’s own installer with the command line PHP of the chosen version, sets the address from domain and HTTPS and turns on pretty permalinks (/post-name/)." = "Führt den Installer von WordPress selbst mit dem Kommandozeilen-PHP der gewählten Version aus, setzt die Adresse aus Domain und HTTPS und schaltet sprechende Permalinks ein (/beitragsname/).";
 "If something fails, Hafen removes everything it created (project, database, files). Details are in the log “wordpress-install”." = "Schlägt etwas fehl, entfernt Hafen alles, was es angelegt hat (Projekt, Datenbank, Dateien). Details stehen im Log „wordpress-install“.";
 "**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**, **wordpress-install**: the respective component." = "**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**, **wordpress-install**: die jeweilige Komponente.";
+
+/* SQL-Import in WordPress-Projekte */
+"File: %@\nDatabase: %@, table prefix of the project: %@, URL: %@" = "Datei: %@\nDatenbank: %@, Tabellenpräfix des Projekts: %@, URL: %@";
+"Unpacking dump …" = "Dump wird entpackt …";
+"Couldn’t unpack %@:\n%@" = "%@ konnte nicht entpackt werden:\n%@";
+"Analyzing dump …" = "Dump wird analysiert …";
+"Table prefix: %@ → %@ (%lld tables)" = "Tabellenpräfix: %@ → %@ (%lld Tabellen)";
+"No WordPress tables found in the dump – table prefix unchanged." = "Keine WordPress-Tabellen im Dump gefunden – Tabellenpräfix unverändert.";
+"No URL found in the dump (siteurl/home)." = "Keine URL im Dump gefunden (siteurl/home).";
+"URL: %@ → %@" = "URL: %@ → %@";
+"The dump already matches the project – imported unchanged." = "Der Dump passt bereits zum Projekt – unverändert importiert.";
+"Adapting dump to the project …" = "Dump wird an das Projekt angepasst …";
+"%lld SQL statements adapted." = "%lld SQL-Statements angepasst.";
