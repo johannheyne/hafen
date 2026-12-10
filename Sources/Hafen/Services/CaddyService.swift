@@ -74,6 +74,14 @@ enum CaddyService {
 
     """
 
+    /// Der Ordner `.hafen` im Document Root (Projekteinstellungen mit Datenbank-Zugangsdaten, SQL-Sicherungen)
+    /// wird nie ausgeliefert – unabhängig vom Webserver dahinter, denn Caddy steht immer vorne.
+    static let hafenFolderBlock = """
+    \t@hafen_config path /\(ProjectConfigFile.folderName) /\(ProjectConfigFile.folderName)/*
+    \trespond @hafen_config 404
+
+    """
+
     /// Nur Anfragen von diesem Mac zulassen. Ein `bind 127.0.0.1` geht auf Port 80/443 nicht: macOS erlaubt
     /// normalen Benutzern Ports unter 1024 nur auf der Wildcard-Adresse („permission denied“ sonst).
     /// Caddy lauscht daher auf allen Interfaces und bricht fremde Verbindungen ohne Antwort ab.
@@ -102,6 +110,7 @@ enum CaddyService {
             let addresses = p.servedDomains.map { p.https ? $0 : "http://\($0)" }.joined(separator: ", ")
             out += "\n# \(p.name)\n\(addresses) {\n"
             if !lanAccess { out += loopbackOnly }
+            out += hafenFolderBlock
             if p.backend == .apache {
                 // Apache liest .htaccess selbst und spricht PHP-FPM an; Host und X-Forwarded-* reicht Caddy durch.
                 if apacheInstalled {

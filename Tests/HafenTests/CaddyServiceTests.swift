@@ -17,7 +17,7 @@ final class CaddyServiceTests: XCTestCase {
         p.multisiteDomains = ["x.a.test"]
         let out = CaddyService.caddyfile(projects: [p], phpInstalled: installed, adminer: nil,
                                          rewrites: [p.id: RewriteRules(mode: .wordpress)], lanAccess: true)
-        XCTAssertTrue(out.contains("# Apache\na.test, x.a.test {\n\treverse_proxy 127.0.0.1:\(ApacheService.port)\n}\n"))
+        XCTAssertTrue(out.contains("# Apache\na.test, x.a.test {\n\(CaddyService.hafenFolderBlock)\treverse_proxy 127.0.0.1:\(ApacheService.port)\n}\n"))
         XCTAssertFalse(out.contains("php_fastcgi"))
         XCTAssertFalse(out.contains("file_server"))
     }
@@ -29,6 +29,25 @@ final class CaddyServiceTests: XCTestCase {
         XCTAssertTrue(out.contains("Apache is not installed"))
         XCTAssertTrue(out.contains(" 502\n"))
         XCTAssertFalse(out.contains("reverse_proxy"))
+    }
+
+    func testHafenFolderIsBlockedForEveryBackend() {
+        let caddyProject = project("C", domains: ["c.test"])
+        var apacheProject = project("A", domains: ["a.test"])
+        apacheProject.backend = .apache
+        let missingPHP = project("M", domains: ["m.test"], php: "8.1")
+        let block = "\t@hafen_config path /.hafen /.hafen/*\n\trespond @hafen_config 404\n"
+        XCTAssertEqual(CaddyService.hafenFolderBlock, block)
+        for lan in [false, true] {
+            for apacheInstalled in [false, true] {
+                let out = CaddyService.caddyfile(projects: [caddyProject, apacheProject, missingPHP], phpInstalled: installed,
+                                                 adminer: nil, apacheInstalled: apacheInstalled, lanAccess: lan)
+                XCTAssertEqual(out.components(separatedBy: block).count - 1, 3, out)
+            }
+        }
+        // Vor dem Ausliefern (file_server / reverse_proxy) innerhalb des Site-Blocks.
+        let out = CaddyService.caddyfile(projects: [caddyProject], phpInstalled: installed, adminer: nil, lanAccess: true)
+        XCTAssertTrue(out.contains("c.test {\n" + block + "\troot * "), out)
     }
 
     func testGlobalOptions() {
@@ -87,7 +106,7 @@ final class CaddyServiceTests: XCTestCase {
         let out = CaddyService.caddyfile(projects: [project("P", domains: ["p.test"], php: "8.1")],
                                          phpInstalled: installed, adminer: nil, lanAccess: true)
         XCTAssertTrue(out.contains(
-            "p.test {\n\trespond \"PHP 8.1 is not installed. Please install it in Hafen under Setup.\" 502\n}\n"
+            "p.test {\n\(CaddyService.hafenFolderBlock)\trespond \"PHP 8.1 is not installed. Please install it in Hafen under Setup.\" 502\n}\n"
         ))
         XCTAssertFalse(out.contains("php_fastcgi"))
         XCTAssertFalse(out.contains("root *"))

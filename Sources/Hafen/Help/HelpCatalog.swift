@@ -215,6 +215,7 @@ extension HelpCatalog {
                 blocks: [
                     .paragraph(String(localized: "Choose the folder that contains the public entry point (usually index.php). For frameworks such as Laravel or Symfony, that is the `public` subfolder, not the project folder itself. If you pick a folder named `public`, Hafen suggests the name of the folder above it as the project name.")),
                     .paragraph(String(localized: "The folder must exist. Files starting with `.ht` (such as .htaccess or .htpasswd) are never delivered. Hafen never deletes anything in this folder – not even when you remove the project.")),
+                    .paragraph(String(localized: "Hafen keeps a folder `.hafen` in the document root: `.hafen/project.json` holds all settings of the project, including the database credentials, and is always kept up to date; database backups made when removing the project go there too. The web server never delivers this folder. If you later create a project from a folder that contains `.hafen/project.json` – also on another Mac – Hafen fills in the dialog from it and reuses the database if it still exists. Exclude `.hafen` when deploying or from version control if you don’t want to share it.")),
                     .paragraph(String(localized: "When you choose a folder, Hafen checks it for WordPress (.htaccess and wp-config.php) to set up the rewrite rules.")),
                     .paragraph(String(localized: "If the folder already contains a WordPress installation and you create a new database for the project, Hafen enters the new database credentials in its wp-config.php (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST). The rest of the file stays unchanged.")),
                     .paragraph(String(localized: "Folders on external drives work, but the project only runs while the drive is connected.")),
@@ -285,7 +286,7 @@ extension HelpCatalog {
                     .bullet(String(localized: "**None**: the project has no database.")),
                     .bullet(String(localized: "**Create new database + user**: Hafen creates the database (utf8mb4) and a user with a random 20-character password who has all rights on this database only. Leave “Database name” empty to derive it from the project name.")),
                     .bullet(String(localized: "**Existing: …**: assigns a database that is on the server but doesn’t belong to any project. If Hafen still knows its credentials (from a removed project), they are reused. Otherwise Hafen sets a new password for its user – adjust existing configurations such as wp-config.php.")),
-                    .paragraph(String(localized: "When you create a project from an existing folder with a new database and the folder (or its parent, for public, public_html, htdocs, web or www) contains a .sql or .sql.gz file, “Import dump” appears. The newest file is preselected and imported into the new database after the project is created; for WordPress, table prefix and URLs are adapted.")),
+                    .paragraph(String(localized: "When you create a project from an existing folder with a new database and the folder, its .hafen folder (backups from removing a project) or its parent (for public, public_html, htdocs, web or www) contains a .sql or .sql.gz file, “Import dump” appears. The newest file is preselected and imported into the new database after the project is created; for WordPress, table prefix and URLs are adapted.")),
                     .paragraph(String(localized: "Once a project has a database, the editor only shows its name; the assignment can’t be changed. The database server is started automatically when the database is created.")),
                     .paragraph(String(localized: "Requirement: a database server must be installed in Setup.")),
                 ],
@@ -339,7 +340,7 @@ extension HelpCatalog {
                 blocks: [
                     .bullet(String(localized: "**Remove Project Only (Keep Database)**: the database stays on the server. Hafen remembers its credentials; it then appears under “Unassigned Databases” and can be assigned to a project again later, with the same password.")),
                     .bullet(String(localized: "**Delete Project and Database**: also deletes the database and its user permanently.")),
-                    .paragraph(String(localized: "In both cases Hafen first saves a SQL backup of the database as “<database name>-<date-time>.sql” in the project folder. If the backup fails, nothing is removed. The file lies in the project folder, so delete it when you no longer need it and don’t deploy it with the project.")),
+                    .paragraph(String(localized: "In both cases Hafen first updates the settings file .hafen/project.json and saves a SQL backup of the database as “.hafen/<database name>-<date-time>.sql” in the project folder. If the backup fails, nothing is removed. The web server never delivers the .hafen folder – still, delete old backups when you no longer need them and don’t deploy the folder with the project.")),
                     .paragraph(String(localized: "In both cases the domains are removed from /etc/hosts (administrator password) and from the web server configuration.")),
                 ],
                 related: [.unassignedDatabases, .databaseExport, .projectActive]),
@@ -747,7 +748,7 @@ extension HelpCatalog {
                 title: String(localized: "Target of the Import"),
                 summary: String(localized: "The folder, domains and settings of the new project."),
                 blocks: [
-                    .paragraph(String(localized: "The **folder (document root)** is the target: WordPress is installed there. It must be new or empty (only a .DS_Store file is allowed) and is created if necessary.")),
+                    .paragraph(String(localized: "The **folder (document root)** is the target: WordPress is installed there. It must be new or empty (only a .DS_Store file and a .hafen folder are allowed) and is created if necessary.")),
                     .paragraph(String(localized: "The first **domain** and **HTTPS** together form the new address of the site (https:// or http://), which replaces the old address in the database. Changing HTTPS later requires adjusting the address in WordPress.")),
                     .paragraph(String(localized: "Choose a **PHP version** close to that of the live site. A new database with its own user is always created; you can choose its name. All other settings of the dialog – web server, rewrite rules, PHP settings – apply as for any project.")),
                 ],

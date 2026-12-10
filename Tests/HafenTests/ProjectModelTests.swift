@@ -478,6 +478,6 @@ final class DatabaseBackupURLTests: XCTestCase {
         let date = try XCTUnwrap(Calendar.current.date(from: comps))
         let project = try JSONDecoder().decode(Project.self, from: Data(#"{"name":"Kunde","documentRoot":"/tmp/kunde"}"#.utf8))
         let url = Engine.databaseBackupURL(for: project, database: "kunde_db", date: date)
-        XCTAssertEqual(url.path, "/tmp/kunde/kunde_db-2026-12-05-090703.sql")
+        XCTAssertEqual(url.path, "/tmp/kunde/.hafen/kunde_db-2026-12-05-090703.sql")
     }
 }

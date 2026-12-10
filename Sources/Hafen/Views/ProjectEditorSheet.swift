@@ -34,6 +34,14 @@ struct ProjectEditorSheet: View {
     @State private var startMode: StartMode = .folder
     @State private var backup = WPressSelection()
     @State private var wordPress = WordPressSetup()
+    /// Nur beim Anlegen: Ordner, aus dessen `.hafen/project.json` das Formular zuletzt gefüllt wurde
+    /// (jeder Ordner nur einmal, damit spätere Änderungen nicht überschrieben werden).
+    @State private var configFolder: String?
+    /// Gespeicherte Datenbank aus `.hafen/project.json`: Name samt Benutzer und Passwort werden übernommen,
+    /// solange die Auswahl auf diese Datenbank zeigt.
+    @State private var configDatabase: DatabaseInfo?
+    /// „Beim Gesamtstart“ aus `.hafen/project.json` (im Editor sonst nicht einstellbar).
+    @State private var configStartWithAll: Bool?
 
     private var existing: Project? {
         if case .edit(let p) = mode { return p } else { return nil }
@@ -166,7 +174,10 @@ struct ProjectEditorSheet: View {
                             newDatabaseFields
                             dumpImportFields
                         case .existing(let name):
-                            if let orphan = engine.orphanDatabases.first(where: { $0.name == name }) {
+                            if let stored = configDatabase, stored.name == name {
+                                Text("The credentials from .hafen/project.json (user \(stored.user)) will be used.")
+                                    .font(.appCaption).foregroundStyle(.secondary)
+                            } else if let orphan = engine.orphanDatabases.first(where: { $0.name == name }) {
                                 Text(orphan.knownCredentials != nil
                                      ? String(localized: "The saved credentials (user \(orphan.knownCredentials!.user)) will be reused.")
                                      : String(localized: "A new password will be set for user \(orphan.users.first ?? String(localized: "(new)")). Please adjust existing configurations (e.g. wp-config.php)."))
@@ -208,7 +219,8 @@ struct ProjectEditorSheet: View {
         }
         .frame(width: 540)
         .onAppear(perform: load)
-        .onChange(of: documentRoot) { detectWordPress(); updateDumpCandidates() }
+        .onChange(of: documentRoot) { detectWordPress(); updateDumpCandidates(); loadProjectConfig() }
+        .onChange(of: engine.orphanDatabases) { preferExistingConfigDatabase() }
         .task { if !hasDatabase && engine.database != nil { await engine.loadOrphanDatabases() } }
     }
 
@@ -267,8 +279,12 @@ struct ProjectEditorSheet: View {
 
     private func dumpLabel(_ url: URL) -> String {
         let root = URL(fileURLWithPath: (documentRoot as NSString).expandingTildeInPath).standardizedFileURL
-        return url.deletingLastPathComponent().standardizedFileURL == root
-            ? url.lastPathComponent : "../" + url.lastPathComponent
+        let folder = url.deletingLastPathComponent().standardizedFileURL
+        if folder == root { return url.lastPathComponent }
+        if folder == root.appendingPathComponent(ProjectConfigFile.folderName).standardizedFileURL {
+            return ProjectConfigFile.folderName + "/" + url.lastPathComponent
+        }
+        return "../" + url.lastPathComponent
     }
 
     /// Kandidatenliste neu bestimmen; bei Änderung wird der neueste Dump vorausgewählt.
@@ -321,6 +337,58 @@ struct ProjectEditorSheet: View {
             Text("The folder must be new or empty. WordPress will be installed there.")
                 .font(.appCaption).foregroundStyle(.secondary)
         }
+        if existing == nil, let configFolder, configFolder == normalizedFolder(documentRoot) {
+            Text("Settings loaded from .hafen/project.json.")
+                .font(.appCaption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func normalizedFolder(_ path: String) -> String {
+        URL(fileURLWithPath: (path as NSString).expandingTildeInPath).standardizedFileURL.path
+    }
+
+    /// Beim Anlegen: Enthält der gewählte Ordner `.hafen/project.json` (Einstellungen eines früheren Projekts),
+    /// wird das Formular daraus gefüllt – einmal je Ordner. Anders als bei den Vorschlägen aus einem Backup
+    /// werden dabei alle Felder gesetzt: Die Datei beschreibt genau dieses Projekt und wurde mit dem Ordner
+    /// bewusst gewählt. Nur ein vorgegebener Listenordner bleibt, und nicht installierte PHP-Versionen werden
+    /// nicht übernommen.
+    private func loadProjectConfig() {
+        guard existing == nil, !documentRoot.isEmpty else { return }
+        let folder = normalizedFolder(documentRoot)
+        guard folder != configFolder, let config = ProjectConfigFile.load(documentRoot: folder) else { return }
+        configFolder = folder
+        if !config.name.isEmpty { name = config.name }
+        if !config.domains.isEmpty { domainsText = config.domains.joined(separator: ", ") }
+        if group.isEmpty, let g = config.group { group = g }
+        if engine.phpInstalled[config.phpVersion] != nil { phpVersion = config.phpVersion }
+        https = config.https
+        rewriteMode = config.rewriteMode
+        backend = config.backend
+        php = config.php
+        maxExecutionText = "\(php.maxExecutionTime)"
+        maxInputVarsText = "\(php.maxInputVars)"
+        configStartWithAll = config.startWithAll
+        configDatabase = config.database
+        if let db = config.database {
+            dbChoice = .new
+            dbName = db.name
+            preferExistingConfigDatabase()
+        } else {
+            dbChoice = .none
+            dbName = ""
+        }
+    }
+
+    /// Gibt es die Datenbank aus `.hafen/project.json` noch (nicht zugeordnet) auf dem Server, wird sie mit den
+    /// gespeicherten Zugangsdaten zugeordnet statt neu angelegt. Wird auch aufgerufen, wenn die Liste der nicht
+    /// zugeordneten Datenbanken erst nach dem Laden der Datei eintrifft – aber nur, solange die Auswahl noch
+    /// unverändert auf „neu“ mit diesem Namen steht.
+    private func preferExistingConfigDatabase() {
+        guard existing == nil, !installsWordPress, let db = configDatabase,
+              dbChoice == .new, dbName == db.name,
+              engine.orphanDatabases.contains(where: { $0.name == db.name }) else { return }
+        dbChoice = .existing(db.name)
+        dbName = ""
     }
 
     /// Vorschläge aus dem Backup – nur für leere Felder.
@@ -445,6 +513,7 @@ struct ProjectEditorSheet: View {
         project.https = https
         project.rewriteMode = rewriteMode
         project.backend = backend
+        if existing == nil { project.startWithAll = configStartWithAll }
         guard let maxExecution = Int(maxExecutionText.trimmingCharacters(in: .whitespaces)) else {
             validationError = String(localized: "The maximum runtime must be a number (seconds, 0 = unlimited).")
             return
@@ -469,6 +538,9 @@ struct ProjectEditorSheet: View {
                 if !dbName.isEmpty {
                     db.name = ProjectRules.identifier(from: dbName, maxLength: 64)
                     db.user = String(db.name.prefix(32))
+                    // Datenbank aus .hafen/project.json: gespeicherten Benutzer und Passwort verwenden
+                    // (passt dann zu einer vorhandenen wp-config.php).
+                    if let stored = configDatabase, stored.name == db.name { db = stored }
                     if engine.orphanDatabases.contains(where: { $0.name == db.name }) {
                         validationError = installsWordPress
                             ? String(localized: "The database \(db.name) already exists – please choose a different name.")
@@ -483,7 +555,13 @@ struct ProjectEditorSheet: View {
                     return
                 }
                 let suggested = String(ProjectRules.identifier(from: name, maxLength: 32))
-                project.database = orphan.credentials(suggestedUser: suggested)
+                // Datenbank aus .hafen/project.json: mit den dort gespeicherten Zugangsdaten zuordnen
+                // (Benutzer und Passwort werden beim Anlegen auf diese Werte gesetzt).
+                if let stored = configDatabase, stored.name == name {
+                    project.database = stored
+                } else {
+                    project.database = orphan.credentials(suggestedUser: suggested)
+                }
             }
         }
 

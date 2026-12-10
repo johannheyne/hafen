@@ -248,7 +248,7 @@ private struct DeleteProjectSheet: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
             Text(project.database != nil
-                 ? String(localized: "The project files in the folder are always kept. A backup of the database is saved in the project folder.")
+                 ? String(localized: "The project files in the folder are always kept. A backup of the database is saved in the .hafen folder of the project folder.")
                  : String(localized: "The project files in the folder are always kept."))
                 .font(.appCallout)
                 .multilineTextAlignment(.center)

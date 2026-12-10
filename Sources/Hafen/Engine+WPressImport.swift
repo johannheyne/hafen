@@ -35,9 +35,13 @@ enum WPressImport {
     }
 
     /// Ordner existiert nicht oder enthält nichts außer `.DS_Store`.
+    /// Einträge, die ein Zielordner enthalten darf und trotzdem als leer gilt (`.hafen`: Einstellungen und
+    /// Sicherungen eines früheren Projekts in diesem Ordner).
+    static let ignoredInEmptyFolder: Set<String> = [".DS_Store", ProjectConfigFile.folderName]
+
     static func isFolderEmpty(_ url: URL) -> Bool {
         guard let items = try? FileManager.default.contentsOfDirectory(atPath: url.path) else { return true }
-        return items.allSatisfy { $0 == ".DS_Store" }
+        return items.allSatisfy(ignoredInEmptyFolder.contains)
     }
 
     /// Tabellenpräfix: nur `[A-Za-z0-9_]`, sonst "wp_".
@@ -132,6 +136,8 @@ extension Engine {
         let log = ImportLog()
         let root = URL(fileURLWithPath: project.documentRoot, isDirectory: true)
         let folderExisted = fm.fileExists(atPath: root.path)
+        // Ein vorhandener .hafen-Ordner (Einstellungen/Sicherungen) bleibt beim Aufräumen erhalten.
+        let hafenExisted = fm.fileExists(atPath: ProjectConfigFile.folderURL(documentRoot: root.path).path)
         var projectAdded = false
         var tempFiles: [URL] = []
         defer { busy = nil }
@@ -249,7 +255,8 @@ extension Engine {
             if projectAdded { await delete(project, dropDatabase: true, backupDatabase: false) }
             // Ordner war neu oder leer: wieder entfernen bzw. leeren.
             if folderExisted {
-                for item in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] {
+                for item in (try? fm.contentsOfDirectory(atPath: root.path)) ?? []
+                    where !(hafenExisted && item == ProjectConfigFile.folderName) {
                     try? fm.removeItem(at: root.appendingPathComponent(item))
                 }
             } else {

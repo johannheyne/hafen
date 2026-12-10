@@ -225,6 +225,8 @@ extension Engine {
         let log = ImportLog(name: "wordpress-install", title: "WordPress installation")
         let root = URL(fileURLWithPath: project.documentRoot, isDirectory: true)
         let folderExisted = fm.fileExists(atPath: root.path)
+        // Ein vorhandener .hafen-Ordner (Einstellungen/Sicherungen) bleibt beim Aufräumen erhalten.
+        let hafenExisted = fm.fileExists(atPath: ProjectConfigFile.folderURL(documentRoot: root.path).path)
         var projectAdded = false
         var scriptFile: URL?
         defer { busy = nil }
@@ -295,7 +297,8 @@ extension Engine {
             if projectAdded { await delete(project, dropDatabase: true, backupDatabase: false) }
             // Ordner war neu oder leer: wieder entfernen bzw. leeren.
             if folderExisted {
-                for item in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] {
+                for item in (try? fm.contentsOfDirectory(atPath: root.path)) ?? []
+                    where !(hafenExisted && item == ProjectConfigFile.folderName) {
                     try? fm.removeItem(at: root.appendingPathComponent(item))
                 }
             } else {

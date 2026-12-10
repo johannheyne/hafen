@@ -32,7 +32,10 @@ extension Engine {
         guard caddyInstalled else { throw HafenError(String(localized: "Caddy is not installed (see Setup).")) }
         if database != nil {
             try await startDatabase()
-            if await refreshMultisiteDomains() { try ProjectStore.save(projects) }
+            if await refreshMultisiteDomains() {
+                try ProjectStore.save(projects)
+                writeProjectConfigs()
+            }
         }
         try startPHPPools()
         if adminerInstalled { try AdminerService.writeWrapper() }
@@ -274,6 +277,7 @@ extension Engine {
     func apply() async throws {
         await refreshMultisiteDomains()
         try ProjectStore.save(projects)
+        writeProjectConfigs()
         try writeCaddyfile()
         try await syncHosts()
         if isRunning {

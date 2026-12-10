@@ -5,12 +5,13 @@ enum DumpDiscovery {
     /// Typische Unterordner, in denen der Document Root unterhalb des eigentlichen Projektordners liegt.
     static let webFolderNames: Set<String> = ["public", "public_html", "htdocs", "web", "www"]
 
-    /// Kandidaten im Document Root (nicht rekursiv) und – bei einem der Web-Ordnernamen – im übergeordneten Ordner.
+    /// Kandidaten im Document Root (nicht rekursiv), in dessen `.hafen`-Ordner (Sicherungen beim Entfernen eines
+    /// Projekts) und – bei einem der Web-Ordnernamen – im übergeordneten Ordner.
     /// Neueste Änderung zuerst. Fehlende Ordner ergeben eine leere Liste.
     static func candidates(documentRoot: String) -> [URL] {
         guard !documentRoot.isEmpty else { return [] }
         let root = URL(fileURLWithPath: (documentRoot as NSString).expandingTildeInPath).standardizedFileURL
-        var folders = [root]
+        var folders = [root, root.appendingPathComponent(ProjectConfigFile.folderName, isDirectory: true)]
         if webFolderNames.contains(root.lastPathComponent.lowercased()) {
             folders.append(root.deletingLastPathComponent())
         }

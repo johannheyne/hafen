@@ -91,24 +91,46 @@ extension Engine {
     }
 
     /// Pfad der SQL-Sicherung, die vor dem Entfernen im Projektordner abgelegt wird:
-    /// `<documentRoot>/<dbname>-<yyyy-MM-dd-HHmmss>.sql` (lokale Zeitzone).
+    /// `<documentRoot>/.hafen/<dbname>-<yyyy-MM-dd-HHmmss>.sql` (lokale Zeitzone). Caddy liefert `.hafen` nicht aus.
     nonisolated static func databaseBackupURL(for project: Project, database: String, date: Date = Date()) -> URL {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = .current
         formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-        return URL(fileURLWithPath: project.documentRoot, isDirectory: true)
+        return ProjectConfigFile.folderURL(documentRoot: project.documentRoot)
             .appendingPathComponent("\(database)-\(formatter.string(from: date)).sql")
+    }
+
+    // MARK: Einstellungsdatei im Projektordner (.hafen/project.json)
+
+    /// Schreibt `.hafen/project.json` eines Projekts, wenn sich der Inhalt geändert hat. Fehlt der Ordner oder
+    /// ist er nicht beschreibbar, wird das nur protokolliert – der eigentliche Vorgang scheitert daran nie.
+    func writeProjectConfig(_ project: Project) {
+        do {
+            try ProjectConfigFile.write(project)
+        } catch {
+            log(String(localized: "The settings file .hafen/project.json couldn’t be written for “\(project.name)”: \(error.localizedDescription)\n"))
+        }
+    }
+
+    /// Einstellungsdateien aller Projekte aktualisieren (nur geänderte werden geschrieben).
+    func writeProjectConfigs() {
+        for project in projects { writeProjectConfig(project) }
     }
 
     func delete(_ project: Project, dropDatabase: Bool, backupDatabase: Bool = true) async {
         await perform(String(localized: "Removing project …")) {
+            // Einstellungen im Projektordner auf den letzten Stand bringen – damit lässt sich das Projekt später
+            // aus dem Ordner wieder anlegen. (Nicht beim Aufräumen nach einer gescheiterten Installation.)
+            if backupDatabase { writeProjectConfig(project) }
             // Zuerst die Datenbank sichern; scheitert das, wird nichts entfernt.
             if backupDatabase, let db = project.database {
                 var isDir: ObjCBool = false
                 if FileManager.default.fileExists(atPath: project.documentRoot, isDirectory: &isDir), isDir.boolValue {
                     do {
-                        try await startDatabase().export(database: db.name, to: Self.databaseBackupURL(for: project, database: db.name))
+                        let url = Self.databaseBackupURL(for: project, database: db.name)
+                        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                        try await startDatabase().export(database: db.name, to: url)
                     } catch {
                         throw HafenError(String(localized: "The database \(db.name) could not be backed up to the project folder, so the project was not removed: \(error.localizedDescription)"))
                     }
@@ -333,6 +355,7 @@ extension Engine {
 
     private func saveProjectList() {
         do { try ProjectStore.save(projects) } catch { errorMessage = error.localizedDescription }
+        writeProjectConfigs()
     }
 
     // MARK: Datenbank exportieren / importieren

@@ -56,6 +56,18 @@ final class DumpDiscoveryTests: XCTestCase {
         XCTAssertEqual(names("proj/app"), ["own.sql"])
     }
 
+    func testFindsBackupsInHafenFolder() throws {
+        try make("site/.hafen/site_db-2026-12-05-090703.sql", age: 10)
+        try make("site/.hafen/project.json")
+        try make("site/.hafen/.hidden.sql")
+        try make("site/own.sql", age: 20)
+        XCTAssertEqual(names("site"), ["site_db-2026-12-05-090703.sql", "own.sql"])
+        // Über den übergeordneten Ordner eines Web-Ordners wird .hafen nicht gesucht.
+        try make("proj/.hafen/parent.sql")
+        try make("proj/public/.hafen/inner.sql")
+        XCTAssertEqual(names("proj/public"), ["inner.sql"])
+    }
+
     func testNewestFirst() throws {
         try make("site/old.sql", age: 300)
         try make("site/new.sql", age: 10)
