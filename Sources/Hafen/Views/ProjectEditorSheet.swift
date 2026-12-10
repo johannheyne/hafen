@@ -57,6 +57,8 @@ struct ProjectEditorSheet: View {
                         if startMode == .backup {
                             WPressBackupPicker(selection: $backup, onLoaded: applySuggestions)
                         }
+                        // Ordner vor Name/Domains wählen: daraus werden Name und Domain vorgeschlagen.
+                        documentRootFields
                     }
                 }
                 Section {
@@ -83,16 +85,8 @@ struct ProjectEditorSheet: View {
                         .infoButton(.domains)
                     Text("Freely selectable, separate multiple domains with commas. Recommended: .test extension")
                         .font(.appCaption).foregroundStyle(.secondary)
-                    HStack {
-                        TextField("Folder (Document Root)", text: $documentRoot,
-                                  prompt: installsWordPress ? Text("/path/to/new/project") : Text("/path/to/project/public"))
-                        Button("Choose…", action: chooseFolder)
-                        HelpButton(installsWordPress ? (startMode == .backup ? .wpressTarget : .wordpressInstall) : .documentRoot)
-                    }
-                    if installsWordPress {
-                        Text("The folder must be new or empty. WordPress will be installed there.")
-                            .font(.appCaption).foregroundStyle(.secondary)
-                    }
+                    // Beim Bearbeiten bleibt der Ordner hier; beim Anlegen steht er oben unter „Start with“.
+                    if existing != nil { documentRootFields }
                 }
                 if installsWordPress && startMode == .wordpress { wordPressSection }
                 Section {
@@ -311,6 +305,20 @@ struct ProjectEditorSheet: View {
             }
         } footer: {
             Text("Hafen installs the current WordPress version. Note the password – you need it to log in.")
+                .font(.appCaption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Ordnerauswahl (Document Root) samt Hinweis bei WordPress-Installation.
+    @ViewBuilder private var documentRootFields: some View {
+        HStack {
+            TextField("Folder (Document Root)", text: $documentRoot,
+                      prompt: installsWordPress ? Text("/path/to/new/project") : Text("/path/to/project/public"))
+            Button("Choose…", action: chooseFolder)
+            HelpButton(installsWordPress ? (startMode == .backup ? .wpressTarget : .wordpressInstall) : .documentRoot)
+        }
+        if installsWordPress {
+            Text("The folder must be new or empty. WordPress will be installed there.")
                 .font(.appCaption).foregroundStyle(.secondary)
         }
     }
