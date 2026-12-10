@@ -99,6 +99,66 @@ final class ProjectConfigFileTests: XCTestCase {
         XCTAssertEqual(ProjectConfigFile.load(documentRoot: root.path)?.name, "Neu")
     }
 
+    func testWriteCreatesHtaccessGuard() throws {
+        let root = tmp.appendingPathComponent("guard")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        XCTAssertEqual(try ProjectConfigFile.write(sample(root: root.path)), .written)
+        let guardURL = root.appendingPathComponent(".hafen/.htaccess")
+        let text = try String(contentsOf: guardURL, encoding: .utf8)
+        XCTAssertTrue(text.contains("Require all denied"))
+        XCTAssertTrue(text.contains("Deny from all"))
+    }
+
+    func testUnchangedStillEnsuresGuardAndDoesNotRewriteIt() throws {
+        let root = tmp.appendingPathComponent("guard2")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let project = sample(root: root.path)
+        XCTAssertEqual(try ProjectConfigFile.write(project), .written)
+        let guardURL = root.appendingPathComponent(".hafen/.htaccess")
+        try FileManager.default.removeItem(at: guardURL)
+        // Bestehendes Projekt ohne Schutzdatei: unverändert gemeldet, Schutz trotzdem angelegt.
+        XCTAssertEqual(try ProjectConfigFile.write(project), .unchanged)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: guardURL.path))
+
+        let old = Date(timeIntervalSince1970: 1_000_000)
+        try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: guardURL.path)
+        XCTAssertEqual(try ProjectConfigFile.write(project), .unchanged)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: guardURL.path)[.modificationDate] as? Date, old)
+
+        // Abweichender Inhalt wird korrigiert.
+        try Data("x".utf8).write(to: guardURL)
+        try ProjectConfigFile.ensureFolder(documentRoot: root.path)
+        XCTAssertEqual(try String(contentsOf: guardURL, encoding: .utf8), ProjectConfigFile.guardFileContent)
+    }
+
+    func testDisabledWritesNothingIntoDocumentRoot() throws {
+        let root = tmp.appendingPathComponent("aus")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        XCTAssertEqual(try ProjectConfigFile.write(sample(root: root.path), enabled: false), .disabled)
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
+        XCTAssertTrue(AppSettings().useHafenFolder)
+    }
+
+    func testDisabledLeavesExistingFolderUntouchedAndReadable() throws {
+        let root = tmp.appendingPathComponent("aus2")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var project = sample(root: root.path)
+        XCTAssertEqual(try ProjectConfigFile.write(project), .written)
+        let url = ProjectConfigFile.fileURL(documentRoot: root.path)
+        let before = try Data(contentsOf: url)
+        project.name = "Anders"
+        XCTAssertEqual(try ProjectConfigFile.write(project, enabled: false), .disabled)
+        XCTAssertEqual(try Data(contentsOf: url), before)
+        XCTAssertNotNil(ProjectConfigFile.load(documentRoot: root.path))
+    }
+
+    func testFolderWithGuardFileCountsAsEmpty() throws {
+        let root = tmp.appendingPathComponent("leer2")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try ProjectConfigFile.ensureFolder(documentRoot: root.path)
+        XCTAssertTrue(WPressImport.isFolderEmpty(root))
+    }
+
     func testMissingFolderIsSkipped() throws {
         let project = sample(root: tmp.appendingPathComponent("gibtsnicht").path)
         XCTAssertEqual(try ProjectConfigFile.write(project), .noFolder)

@@ -148,6 +148,12 @@ struct SetupView: View {
                     .infoButton(.logLimit)
                     Text("Larger logs are trimmed to the newer half (checked at launch and hourly).")
                         .font(.appCaption).foregroundStyle(.secondary)
+                    Toggle("Keep project settings in a .hafen folder in the project", isOn: Binding(
+                        get: { engine.settings.useHafenFolder },
+                        set: { engine.settings.useHafenFolder = $0; engine.saveSettings(); engine.writeProjectConfigs() }))
+                        .infoButton(.documentRoot)
+                    Text("Settings including database credentials and backups made when removing a project are stored in the project folder. Turn off if Hafen shouldn’t write into project folders – backups then go to Hafen’s data folder. Existing .hafen folders are left untouched.")
+                        .font(.appCaption).foregroundStyle(.secondary)
                     Toggle("Show info buttons next to settings", isOn: Binding(
                         get: { engine.settings.showHelpButtons },
                         set: { engine.setShowHelpButtons($0) }))

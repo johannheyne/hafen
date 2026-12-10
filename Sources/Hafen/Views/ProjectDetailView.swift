@@ -158,7 +158,7 @@ struct ProjectDetailView: View {
         .themedContentBackground()
         .navigationTitle(project.name)
         .sheet(isPresented: $confirmDelete) {
-            DeleteProjectSheet(project: project) { dropDatabase in
+            DeleteProjectSheet(project: project, useHafenFolder: engine.settings.useHafenFolder) { dropDatabase in
                 Task { await engine.delete(project, dropDatabase: dropDatabase) }
             }
             .appStyle()
@@ -237,6 +237,8 @@ struct CopyButton: View {
 /// weil macOS die Buttons im System-Alert nicht einfärben lässt.
 private struct DeleteProjectSheet: View {
     let project: Project
+    /// Einstellung „.hafen-Ordner verwenden“: bestimmt, wo die Sicherung landet.
+    let useHafenFolder: Bool
     let onDelete: (_ dropDatabase: Bool) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -248,7 +250,9 @@ private struct DeleteProjectSheet: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
             Text(project.database != nil
-                 ? String(localized: "The project files in the folder are always kept. A backup of the database is saved in the .hafen folder of the project folder.")
+                 ? (useHafenFolder
+                    ? String(localized: "The project files in the folder are always kept. A backup of the database is saved in the .hafen folder of the project folder.")
+                    : String(localized: "The project files in the folder are always kept. A backup of the database is saved in Hafen’s data folder (Application Support/Hafen/backups)."))
                  : String(localized: "The project files in the folder are always kept."))
                 .font(.appCallout)
                 .multilineTextAlignment(.center)

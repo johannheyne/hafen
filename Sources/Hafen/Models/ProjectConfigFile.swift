@@ -92,6 +92,35 @@ struct ProjectConfigFile: Codable, Equatable {
         folderURL(documentRoot: documentRoot).appendingPathComponent(fileName)
     }
 
+    static let guardFileName = ".htaccess"
+
+    /// Inhalt der Schutzdatei `.hafen/.htaccess`. Sie landet bei einem versehentlichen Upload auf dem Server,
+    /// daher englisch. Apache 2.4 (`mod_authz_core`) und 2.2 (`Order`/`Deny`).
+    static let guardFileContent = """
+    # Created by Hafen: this folder holds database credentials and backups.
+    # Blocks web access on Apache servers in case it is uploaded by mistake.
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+
+    """
+
+    /// Legt den Ordner `.hafen` an und schreibt `.htaccess` hinein, falls sie fehlt oder abweicht
+    /// (identischer Inhalt wird nicht neu geschrieben). Gibt die Ordner-URL zurück.
+    @discardableResult
+    static func ensureFolder(documentRoot: String) throws -> URL {
+        let folder = folderURL(documentRoot: documentRoot)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let guardURL = folder.appendingPathComponent(guardFileName)
+        let data = Data(guardFileContent.utf8)
+        if (try? Data(contentsOf: guardURL)) != data { try data.write(to: guardURL, options: .atomic) }
+        return folder
+    }
+
     /// Stabile Ausgabe: eingerückt, Schlüssel sortiert, abschließender Zeilenumbruch.
     static func encode(_ project: Project) throws -> Data {
         let encoder = JSONEncoder()
@@ -115,20 +144,30 @@ struct ProjectConfigFile: Codable, Equatable {
         case unchanged
         /// Document Root fehlt (z. B. Laufwerk nicht verbunden) – nichts geschrieben.
         case noFolder
+        /// Der `.hafen`-Ordner ist in den Einstellungen abgeschaltet – nichts geschrieben.
+        case disabled
     }
 
-    /// Schreibt die Datei, wenn sich der Inhalt geändert hat. Fehlt der Document Root, passiert nichts;
+    /// Schreibt die Datei, wenn sich der Inhalt geändert hat (`enabled`: false = Einstellung „.hafen-Ordner verwenden“ aus – nichts wird angelegt oder geschrieben). Fehlt der Document Root, passiert nichts;
     /// Schreibfehler (z. B. schreibgeschützter Ordner) werden geworfen.
     @discardableResult
-    static func write(_ project: Project) throws -> WriteResult {
+    static func write(_ project: Project, enabled: Bool = true) throws -> WriteResult {
+        guard enabled else { return .disabled }
         let fm = FileManager.default
         var isDir: ObjCBool = false
         let root = (project.documentRoot as NSString).expandingTildeInPath
         guard !root.isEmpty, fm.fileExists(atPath: root, isDirectory: &isDir), isDir.boolValue else { return .noFolder }
         let data = try encode(project)
         let url = fileURL(documentRoot: root)
-        if (try? Data(contentsOf: url)) == data { return .unchanged }
-        try fm.createDirectory(at: folderURL(documentRoot: root), withIntermediateDirectories: true)
+        if (try? Data(contentsOf: url)) == data {
+            // Auch bei bestehenden Projekten den Zugriffsschutz nachrüsten (Fehler sind hier unkritisch).
+            _ = try? ensureFolder(documentRoot: root)
+            return .unchanged
+        }
+        // Der Schutz ist nur eine Zusatzmaßnahme: scheitert er, wird project.json trotzdem geschrieben.
+        if (try? ensureFolder(documentRoot: root)) == nil {
+            try fm.createDirectory(at: folderURL(documentRoot: root), withIntermediateDirectories: true)
+        }
         try data.write(to: url, options: .atomic)
         return .written
     }

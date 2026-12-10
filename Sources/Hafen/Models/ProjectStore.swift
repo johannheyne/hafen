@@ -17,6 +17,8 @@ enum Paths {
     static var settingsFile: URL { base.appendingPathComponent("settings.json") }
     /// Zugangsdaten von Datenbanken, deren Projekt entfernt wurde (Datenbank erhalten).
     static var detachedDatabasesFile: URL { base.appendingPathComponent("detached-databases.json") }
+    /// SQL-Sicherungen beim Entfernen von Projekten, wenn der `.hafen`-Ordner abgeschaltet ist (je Projekt ein Unterordner).
+    static var backups: URL { base.appendingPathComponent("backups", isDirectory: true) }
     /// Temporäre Dateien (z. B. beim WordPress-Import).
     static var tmp: URL { base.appendingPathComponent("tmp", isDirectory: true) }
     /// Heruntergeladene Dateien (z. B. WordPress-Core).

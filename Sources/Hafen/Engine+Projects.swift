@@ -90,15 +90,24 @@ extension Engine {
         return ok
     }
 
-    /// Pfad der SQL-Sicherung, die vor dem Entfernen im Projektordner abgelegt wird:
-    /// `<documentRoot>/.hafen/<dbname>-<yyyy-MM-dd-HHmmss>.sql` (lokale Zeitzone). Caddy liefert `.hafen` nicht aus.
-    nonisolated static func databaseBackupURL(for project: Project, database: String, date: Date = Date()) -> URL {
+    /// Pfad der SQL-Sicherung, die vor dem Entfernen angelegt wird (lokale Zeitzone):
+    /// mit `.hafen`-Ordner `<documentRoot>/.hafen/<dbname>-<yyyy-MM-dd-HHmmss>.sql`, sonst im Hafen-Datenordner
+    /// `~/Library/Application Support/Hafen/backups/<Projektname>/<dbname>-<yyyy-MM-dd-HHmmss>.sql`.
+    nonisolated static func databaseBackupURL(for project: Project, database: String, date: Date = Date(),
+                                              useHafenFolder: Bool = true, backupsFolder: URL = Paths.backups) -> URL {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = .current
         formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-        return ProjectConfigFile.folderURL(documentRoot: project.documentRoot)
-            .appendingPathComponent("\(database)-\(formatter.string(from: date)).sql")
+        let file = "\(database)-\(formatter.string(from: date)).sql"
+        if useHafenFolder {
+            return ProjectConfigFile.folderURL(documentRoot: project.documentRoot).appendingPathComponent(file)
+        }
+        // Projektname als Ordnername: Pfadtrenner und Doppelpunkte ersetzen.
+        let name = project.name.map { "/:\\".contains($0) ? "-" : String($0) }.joined()
+            .trimmingCharacters(in: .whitespaces)
+        return backupsFolder.appendingPathComponent(name.isEmpty || name.hasPrefix(".") ? "project" : name, isDirectory: true)
+            .appendingPathComponent(file)
     }
 
     // MARK: Einstellungsdatei im Projektordner (.hafen/project.json)
@@ -107,7 +116,7 @@ extension Engine {
     /// ist er nicht beschreibbar, wird das nur protokolliert – der eigentliche Vorgang scheitert daran nie.
     func writeProjectConfig(_ project: Project) {
         do {
-            try ProjectConfigFile.write(project)
+            try ProjectConfigFile.write(project, enabled: settings.useHafenFolder)
         } catch {
             log(String(localized: "The settings file .hafen/project.json couldn’t be written for “\(project.name)”: \(error.localizedDescription)\n"))
         }
@@ -125,14 +134,24 @@ extension Engine {
             if backupDatabase { writeProjectConfig(project) }
             // Zuerst die Datenbank sichern; scheitert das, wird nichts entfernt.
             if backupDatabase, let db = project.database {
+                let useFolder = settings.useHafenFolder
                 var isDir: ObjCBool = false
-                if FileManager.default.fileExists(atPath: project.documentRoot, isDirectory: &isDir), isDir.boolValue {
+                // Ohne .hafen-Ordner geht die Sicherung in den Hafen-Datenordner (der Projektordner wird nicht gebraucht).
+                if !useFolder || (FileManager.default.fileExists(atPath: project.documentRoot, isDirectory: &isDir) && isDir.boolValue) {
                     do {
-                        let url = Self.databaseBackupURL(for: project, database: db.name)
-                        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                        let url = Self.databaseBackupURL(for: project, database: db.name, useHafenFolder: useFolder)
+                        if useFolder {
+                            // Legt .hafen samt .htaccess-Schutz an (Fehler beim Schutz sind unkritisch).
+                            if (try? ProjectConfigFile.ensureFolder(documentRoot: project.documentRoot)) == nil {
+                                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                            }
+                        } else {
+                            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                        }
                         try await startDatabase().export(database: db.name, to: url)
+                        if !useFolder { log(String(localized: "Database backup saved to \(url.path)\n")) }
                     } catch {
-                        throw HafenError(String(localized: "The database \(db.name) could not be backed up to the project folder, so the project was not removed: \(error.localizedDescription)"))
+                        throw HafenError(String(localized: "The database \(db.name) could not be backed up, so the project was not removed: \(error.localizedDescription)"))
                     }
                 }
             }

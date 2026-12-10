@@ -222,6 +222,10 @@ struct AppSettings: Codable, Hashable {
     var lanAccessNetwork: String?
     /// Info-Buttons (ⓘ) neben den Einstellungen anzeigen (Hilfe-Popover).
     var showHelpButtons = true
+    /// Projekteinstellungen (samt Zugangsdaten) und Sicherungen im Ordner `.hafen` des Projekts ablegen.
+    /// Aus: Hafen schreibt nichts in Projektordner (vorhandene Ordner bleiben unangetastet, Lesen geht weiter);
+    /// Sicherungen beim Entfernen landen im Hafen-Datenordner.
+    var useHafenFolder = true
     /// Farbschema der App (unbekannte Werte in settings.json fallen auf „Standard“ zurück).
     var theme: AppTheme = .standard
 
@@ -244,6 +248,7 @@ struct AppSettings: Codable, Hashable {
         lanAccess = try c.decodeIfPresent(Bool.self, forKey: .lanAccess) ?? defaults.lanAccess
         lanAccessNetwork = try c.decodeIfPresent(String.self, forKey: .lanAccessNetwork)
         showHelpButtons = try c.decodeIfPresent(Bool.self, forKey: .showHelpButtons) ?? defaults.showHelpButtons
+        useHafenFolder = try c.decodeIfPresent(Bool.self, forKey: .useHafenFolder) ?? defaults.useHafenFolder
         theme = (try c.decodeIfPresent(String.self, forKey: .theme)).flatMap(AppTheme.init(rawValue:)) ?? defaults.theme
     }
 
