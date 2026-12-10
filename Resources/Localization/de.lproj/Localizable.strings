@@ -1207,3 +1207,8 @@
 "The dump already matches the project – imported unchanged." = "Der Dump passt bereits zum Projekt – unverändert importiert.";
 "Adapting dump to the project …" = "Dump wird an das Projekt angepasst …";
 "%lld SQL statements adapted." = "%lld SQL-Statements angepasst.";
+
+"Import dump" = "Dump importieren";
+"Don’t import" = "Nicht importieren";
+"The dump is imported into the new database after the project is created. For WordPress folders, the table prefix and URLs are adapted to the project." = "Der Dump wird nach dem Anlegen des Projekts in die neue Datenbank importiert. Bei WordPress-Ordnern werden Tabellenpräfix und URLs an das Projekt angepasst.";
+"When you create a project from an existing folder with a new database and the folder (or its parent, for public, public_html, htdocs, web or www) contains a .sql or .sql.gz file, “Import dump” appears. The newest file is preselected and imported into the new database after the project is created; for WordPress, table prefix and URLs are adapted." = "Legst du ein Projekt aus einem vorhandenen Ordner mit neuer Datenbank an und enthält der Ordner (bzw. sein übergeordneter Ordner bei public, public_html, htdocs, web oder www) eine .sql- oder .sql.gz-Datei, erscheint „Dump importieren“. Die neueste Datei ist vorausgewählt und wird nach dem Anlegen des Projekts in die neue Datenbank importiert; bei WordPress werden Tabellenpräfix und URLs angepasst.";

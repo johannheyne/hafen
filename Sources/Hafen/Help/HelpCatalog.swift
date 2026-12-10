@@ -284,6 +284,7 @@ extension HelpCatalog {
                     .bullet(String(localized: "**None**: the project has no database.")),
                     .bullet(String(localized: "**Create new database + user**: Hafen creates the database (utf8mb4) and a user with a random 20-character password who has all rights on this database only. Leave “Database name” empty to derive it from the project name.")),
                     .bullet(String(localized: "**Existing: …**: assigns a database that is on the server but doesn’t belong to any project. If Hafen still knows its credentials (from a removed project), they are reused. Otherwise Hafen sets a new password for its user – adjust existing configurations such as wp-config.php.")),
+                    .paragraph(String(localized: "When you create a project from an existing folder with a new database and the folder (or its parent, for public, public_html, htdocs, web or www) contains a .sql or .sql.gz file, “Import dump” appears. The newest file is preselected and imported into the new database after the project is created; for WordPress, table prefix and URLs are adapted.")),
                     .paragraph(String(localized: "Once a project has a database, the editor only shows its name; the assignment can’t be changed. The database server is started automatically when the database is created.")),
                     .paragraph(String(localized: "Requirement: a database server must be installed in Setup.")),
                 ],

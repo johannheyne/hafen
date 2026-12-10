@@ -27,6 +27,8 @@ struct ProjectEditorSheet: View {
     @State private var dbName = ""
     @State private var validationError: String?
     @State private var saving = false
+    @State private var dumpCandidates: [URL] = []
+    @State private var selectedDump: URL?
     /// Nur beim Anlegen: leerer/bestehender Ordner, WordPress-Backup oder neue WordPress-Installation.
     enum StartMode: Hashable { case folder, backup, wordpress }
     @State private var startMode: StartMode = .folder
@@ -168,6 +170,7 @@ struct ProjectEditorSheet: View {
                         switch dbChoice {
                         case .new:
                             newDatabaseFields
+                            dumpImportFields
                         case .existing(let name):
                             if let orphan = engine.orphanDatabases.first(where: { $0.name == name }) {
                                 Text(orphan.knownCredentials != nil
@@ -211,7 +214,7 @@ struct ProjectEditorSheet: View {
         }
         .frame(width: 540)
         .onAppear(perform: load)
-        .onChange(of: documentRoot) { detectWordPress() }
+        .onChange(of: documentRoot) { detectWordPress(); updateDumpCandidates() }
         .task { if !hasDatabase && engine.database != nil { await engine.loadOrphanDatabases() } }
     }
 
@@ -220,6 +223,7 @@ struct ProjectEditorSheet: View {
             maxExecutionText = "\(php.maxExecutionTime)"
             maxInputVarsText = "\(php.maxInputVars)"
             detectWordPress()
+            updateDumpCandidates()
         }
         if let p = existing {
             name = p.name
@@ -246,6 +250,39 @@ struct ProjectEditorSheet: View {
                  ? String(localized: "An unassigned database with this name already exists – please choose a different name.")
                  : String(localized: "An unassigned database with this name already exists – please select it above as “Existing”."))
                 .font(.appCaption).foregroundStyle(.orange)
+        }
+    }
+
+    /// Dump-Import: nur beim Anlegen mit vorhandenem Ordner und neuer Datenbank.
+    private var offersDumpImport: Bool { existing == nil && startMode == .folder && dbChoice == .new }
+
+    /// Auswahl eines gefundenen SQL-Dumps, der nach dem Anlegen in die neue Datenbank importiert wird.
+    @ViewBuilder private var dumpImportFields: some View {
+        if offersDumpImport && !dumpCandidates.isEmpty {
+            Picker("Import dump", selection: $selectedDump) {
+                Text("Don’t import").tag(URL?.none)
+                Divider()
+                ForEach(dumpCandidates, id: \.self) { url in
+                    Text(verbatim: dumpLabel(url)).tag(URL?.some(url))
+                }
+            }
+            Text("The dump is imported into the new database after the project is created. For WordPress folders, the table prefix and URLs are adapted to the project.")
+                .font(.appCaption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func dumpLabel(_ url: URL) -> String {
+        let root = URL(fileURLWithPath: (documentRoot as NSString).expandingTildeInPath).standardizedFileURL
+        return url.deletingLastPathComponent().standardizedFileURL == root
+            ? url.lastPathComponent : "../" + url.lastPathComponent
+    }
+
+    /// Kandidatenliste neu bestimmen; bei Änderung wird der neueste Dump vorausgewählt.
+    private func updateDumpCandidates() {
+        let found = existing == nil ? DumpDiscovery.candidates(documentRoot: documentRoot) : []
+        if found != dumpCandidates {
+            dumpCandidates = found
+            selectedDump = found.first
         }
     }
 
@@ -463,6 +500,7 @@ struct ProjectEditorSheet: View {
             return
         }
         let archive = backup.archive
+        let dumpToImport = offersDumpImport && project.database != nil ? selectedDump : nil
         if installsWordPress && startMode == .backup && (archive == nil || backup.package == nil) { return }
         validationError = nil
         saving = true
@@ -476,6 +514,10 @@ struct ProjectEditorSheet: View {
             default:
                 let ok = existing == nil ? await engine.add(project) : await engine.update(project)
                 result = ok ? project : nil
+                // Neue, leere Datenbank: Dump direkt importieren (Fehler zeigt die Engine; das Projekt bleibt bestehen)
+                if ok, let dumpToImport {
+                    await engine.importDatabase(into: project, from: dumpToImport, replace: false)
+                }
             }
             saving = false
             if let result {
