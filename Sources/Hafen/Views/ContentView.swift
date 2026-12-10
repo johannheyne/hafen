@@ -83,6 +83,8 @@ struct ContentView: View {
             Label("Toggle Sidebar", systemImage: "sidebar.left")
         }
         .labelStyle(.iconOnly)
+        // Ohne Bezel-Fläche hinter dem Symbol (macOS 15 zeichnet sonst einen Hintergrund).
+        .buttonStyle(.borderless)
         .help("Show or hide the sidebar")
     }
 
