@@ -8,6 +8,8 @@ struct WordPressSetup: Equatable, Sendable {
     var adminEmail = ""
     /// WordPress-Locale, z. B. "en_US" oder "de_DE".
     var locale = "en_US"
+    /// Präfix der Datenbank-Tabellen (wp-config.php), Vorgabe „wp_“.
+    var tablePrefix = "wp_"
 }
 
 /// Reine Hilfsfunktionen der WordPress-Neuinstallation (testbar).
@@ -52,6 +54,8 @@ enum WordPressInstall {
         s.title = s.title.trimmingCharacters(in: .whitespaces)
         s.adminUser = s.adminUser.trimmingCharacters(in: .whitespaces)
         s.adminEmail = s.adminEmail.trimmingCharacters(in: .whitespaces)
+        s.tablePrefix = s.tablePrefix.trimmingCharacters(in: .whitespaces)
+        if s.tablePrefix.isEmpty { s.tablePrefix = "wp_" }
         if s.title.isEmpty { s.title = projectName.trimmingCharacters(in: .whitespaces) }
         if s.adminUser.isEmpty { s.adminUser = "admin" }
         if s.adminEmail.isEmpty { s.adminEmail = defaultEmail(domains: domains) }
@@ -67,6 +71,9 @@ enum WordPressInstall {
         if setup.adminPassword.isEmpty { return String(localized: "Please enter a password for the administrator.") }
         if setup.adminEmail.range(of: #"^[^@\s]+@[^@\s]+$"#, options: .regularExpression) == nil {
             return String(localized: "Please enter a valid email address for the administrator.")
+        }
+        if setup.tablePrefix.count > 20 || setup.tablePrefix.range(of: #"^[A-Za-z0-9_]+$"#, options: .regularExpression) == nil {
+            return String(localized: "The table prefix may only contain letters, digits and underscores (at most 20 characters).")
         }
         return nil
     }
@@ -236,7 +243,7 @@ extension Engine {
             guard let php = WordPressInstall.phpCLI(forFPM: fpm), fm.isExecutableFile(atPath: php) else {
                 throw HafenError(String(localized: "The PHP command line program for PHP \(project.phpVersion) wasn’t found next to \(fpm) (expected: bin/php)."))
             }
-            log.line("PHP: \(php)\nUser: \(setup.adminUser), email: \(setup.adminEmail), language: \(setup.locale)")
+            log.line("PHP: \(php)\nUser: \(setup.adminUser), email: \(setup.adminEmail), language: \(setup.locale), table prefix: \(setup.tablePrefix)")
 
             try fm.createDirectory(at: root, withIntermediateDirectories: true)
             try fm.createDirectory(at: Paths.tmp, withIntermediateDirectories: true)
@@ -255,7 +262,7 @@ extension Engine {
             busy = String(localized: "Preparing database …")
             _ = try await startDatabase()
 
-            try WordPressCore.wpConfig(database: db, tablePrefix: "wp_")
+            try WordPressCore.wpConfig(database: db, tablePrefix: setup.tablePrefix)
                 .write(to: root.appendingPathComponent("wp-config.php"), atomically: true, encoding: .utf8)
 
             step(String(localized: "Setting up WordPress …"))

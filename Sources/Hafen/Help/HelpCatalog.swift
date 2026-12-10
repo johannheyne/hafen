@@ -759,6 +759,7 @@ extension HelpCatalog {
                     .bullet(String(localized: "**Site title**: the name of the site; empty uses the project name.")),
                     .bullet(String(localized: "**Admin username** and **Admin password**: the login for the WordPress dashboard. Hafen suggests a strong random password – “Generate” creates a new one. Note it down; Hafen doesn’t save it.")),
                     .bullet(String(localized: "**Admin email**: empty uses admin@ and the first domain. Emails stay local; with Mailpit you can read them.")),
+                    .bullet(String(localized: "**Table prefix**: the start of all database table names; empty uses wp_. Only letters, digits and underscores, at most 20 characters.")),
                     .bullet(String(localized: "**Language**: English or German. For German, Hafen downloads the language pack from wordpress.org; if that fails, the site is installed in English and Hafen tells you.")),
                     .heading(String(localized: "What Hafen does")),
                     .bullet(String(localized: "Downloads the current WordPress version from wordpress.org (checksum verified) into the folder.")),

@@ -1146,6 +1146,9 @@
 "Generate" = "Erzeugen";
 "Generate a new strong password" = "Neues sicheres Passwort erzeugen";
 "Admin email" = "Admin-E-Mail";
+"Table prefix" = "Tabellenpräfix";
+"The table prefix may only contain letters, digits and underscores (at most 20 characters)." = "Der Tabellenpräfix darf nur Buchstaben, Ziffern und Unterstriche enthalten (höchstens 20 Zeichen).";
+"**Table prefix**: the start of all database table names; empty uses wp_. Only letters, digits and underscores, at most 20 characters." = "**Tabellenpräfix**: der Anfang aller Tabellennamen in der Datenbank; leer wird wp_ verwendet. Nur Buchstaben, Ziffern und Unterstriche, höchstens 20 Zeichen.";
 "Language" = "Sprache";
 "Hafen installs the current WordPress version. Note the password – you need it to log in." = "Hafen installiert die aktuelle WordPress-Version. Notiere dir das Passwort – du brauchst es zum Anmelden.";
 

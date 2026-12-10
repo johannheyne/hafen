@@ -263,6 +263,7 @@ struct ProjectEditorSheet: View {
             }
             TextField("Admin email", text: $wordPress.adminEmail,
                       prompt: Text(verbatim: WordPressInstall.defaultEmail(domains: ProjectRules.parseDomains(domainsText))))
+            TextField("Table prefix", text: $wordPress.tablePrefix, prompt: Text(verbatim: "wp_"))
             Picker("Language", selection: $wordPress.locale) {
                 ForEach(WordPressInstall.languages, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
             }

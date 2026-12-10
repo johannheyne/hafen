@@ -59,6 +59,25 @@ final class WordPressInstallTests: XCTestCase {
         XCTAssertNotNil(WordPressInstall.validationError(bad))
     }
 
+    func testTablePrefix() {
+        var s = WordPressSetup(title: "T", adminUser: "admin", adminPassword: "pw", adminEmail: "a@b.test")
+        XCTAssertEqual(s.tablePrefix, "wp_")
+        s.tablePrefix = "  "
+        XCTAssertEqual(WordPressInstall.resolved(s, projectName: "P", domains: []).tablePrefix, "wp_")
+        s.tablePrefix = " site1_ "
+        let r = WordPressInstall.resolved(s, projectName: "P", domains: [])
+        XCTAssertEqual(r.tablePrefix, "site1_")
+        XCTAssertNil(WordPressInstall.validationError(r))
+        var bad = r; bad.tablePrefix = "wp-"
+        XCTAssertNotNil(WordPressInstall.validationError(bad))
+        bad.tablePrefix = "wp prefix_"
+        XCTAssertNotNil(WordPressInstall.validationError(bad))
+        bad.tablePrefix = String(repeating: "a", count: 21)
+        XCTAssertNotNil(WordPressInstall.validationError(bad))
+        bad.tablePrefix = String(repeating: "a", count: 20)
+        XCTAssertNil(WordPressInstall.validationError(bad))
+    }
+
     func testPHPArgumentsUseDatabaseSocket() {
         let socket = "/Users/x/Library/Application Support/Hafen/run/mysql.sock"
         let args = WordPressInstall.phpArguments(script: "/tmp/install.php", socket: socket)
