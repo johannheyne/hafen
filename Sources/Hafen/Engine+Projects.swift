@@ -49,9 +49,25 @@ extension Engine {
             projects.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             try await apply()
             didAssignDatabase(project.database)
+            updateWPConfig(for: project)
             ok = true
         }
         return ok
+    }
+
+    /// Trägt die Zugangsdaten der neuen Datenbank in eine vorhandene wp-config.php des Projektordners ein.
+    /// Fehler brechen den Vorgang nicht ab, sondern landen im Protokoll.
+    func updateWPConfig(for project: Project) {
+        guard let db = project.database,
+              let url = WordPressSite.wpConfigURL(documentRoot: project.documentRoot),
+              let text = try? String(contentsOf: url, encoding: .utf8),
+              let updated = WordPressSite.updatingDatabaseCredentials(in: text, database: db) else { return }
+        do {
+            try updated.write(to: url, atomically: true, encoding: .utf8)
+            log(String(localized: "wp-config.php updated with the new database credentials.\n"))
+        } catch {
+            log(String(localized: "wp-config.php could not be updated with the new database credentials: \(error.localizedDescription)\n"))
+        }
     }
 
     func update(_ project: Project) async -> Bool {
@@ -65,7 +81,10 @@ extension Engine {
             projects[index] = project
             try await apply()
             pruneGroupStartSettings()
-            if old.database == nil { didAssignDatabase(project.database) }
+            if old.database == nil {
+                didAssignDatabase(project.database)
+                updateWPConfig(for: project)
+            }
             ok = true
         }
         return ok

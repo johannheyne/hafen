@@ -98,6 +98,17 @@ enum WordPressSite {
     }
 
     private static func wpConfig(root: URL, htaccess: String?) -> String? {
+        wpConfigURL(root: root, htaccess: htaccess).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    /// Pfad der wp-config.php, die zum Projektordner gehört (gleiche Suche wie beim Erkennen) – `nil`, wenn keine existiert.
+    static func wpConfigURL(documentRoot: String) -> URL? {
+        let root = URL(fileURLWithPath: documentRoot, isDirectory: true)
+        let htaccess = try? String(contentsOf: root.appendingPathComponent(".htaccess"), encoding: .utf8)
+        return wpConfigURL(root: root, htaccess: htaccess)
+    }
+
+    private static func wpConfigURL(root: URL, htaccess: String?) -> URL? {
         var candidates = [root.appendingPathComponent("wp-config.php")]
         if let base = htaccess.flatMap({ firstMatch(#"(?mi)^\s*RewriteBase\s+(\S+)"#, in: activeLines($0)) }),
            normalizedBase(base) != "/" {
@@ -111,7 +122,31 @@ enum WordPressSite {
            !fm.fileExists(atPath: parent.appendingPathComponent("wp-settings.php").path) {
             candidates.append(parent.appendingPathComponent("wp-config.php"))
         }
-        return candidates.lazy.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.first
+        return candidates.first { (try? String(contentsOf: $0, encoding: .utf8)) != nil }
+    }
+
+    /// Trägt neue Datenbank-Zugangsdaten in aktive `define('DB_…', '…')`-Zeilen einer wp-config.php ein; nur der Wert
+    /// wird ersetzt. `nil`, wenn es keine DB_NAME-Definition gibt oder sich nichts ändert.
+    static func updatingDatabaseCredentials(in config: String, database: DatabaseInfo, host: String = "localhost") -> String? {
+        let values = ["DB_NAME": database.name, "DB_USER": database.user, "DB_PASSWORD": database.password, "DB_HOST": host]
+        var hasName = false
+        let lines = config.components(separatedBy: "\n").map { line -> String in
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("#") || t.hasPrefix("//") || t.hasPrefix("*") || t.hasPrefix("/*") { return line }
+            var line = line
+            for (key, value) in values {
+                let pattern = #"(define\s*\(\s*['"]"# + key + #"['"]\s*,\s*)(['"])(?:\\.|(?!\2).)*\2"#
+                guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+                      let m = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+                      let whole = Range(m.range, in: line), let prefix = Range(m.range(at: 1), in: line) else { continue }
+                if key == "DB_NAME" { hasName = true }
+                line.replaceSubrange(whole, with: line[prefix] + WordPressCore.phpQuoted(value))
+            }
+            return line
+        }
+        guard hasName else { return nil }
+        let result = lines.joined(separator: "\n")
+        return result == config ? nil : result
     }
 
     /// Regeln für ein Projekt (liest dafür die Dateien).

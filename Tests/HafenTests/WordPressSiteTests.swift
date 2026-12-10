@@ -128,4 +128,46 @@ final class WordPressSiteTests: XCTestCase {
         let unknown = #"{"name":"P","documentRoot":"/tmp","rewriteMode":"futureMode"}"#
         XCTAssertEqual(try JSONDecoder().decode(Project.self, from: Data(unknown.utf8)).rewriteMode, .automatic)
     }
+
+    // MARK: wp-config.php aktualisieren
+
+    private let newDB = DatabaseInfo(name: "neu_db", user: "neu_user", password: "pw")
+
+    func testUpdatesCredentialsInBothQuoteStyles() {
+        let config = "<?php\ndefine('DB_NAME', 'alt');\ndefine( \"DB_USER\", \"root\" );\ndefine('DB_PASSWORD','x');\ndefine('DB_HOST', 'db.example.com');\n$table_prefix = 'wp_';\n"
+        let out = WordPressSite.updatingDatabaseCredentials(in: config, database: newDB)
+        XCTAssertEqual(out, "<?php\ndefine('DB_NAME', 'neu_db');\ndefine( \"DB_USER\", 'neu_user' );\ndefine('DB_PASSWORD','pw');\ndefine('DB_HOST', 'localhost');\n$table_prefix = 'wp_';\n")
+    }
+
+    func testUpdateHandlesWhitespaceVariants() {
+        let config = "define(\t'DB_NAME' ,   'alt'  );\n  define('DB_USER',\"a\");"
+        let out = WordPressSite.updatingDatabaseCredentials(in: config, database: newDB)
+        XCTAssertEqual(out, "define(\t'DB_NAME' ,   'neu_db'  );\n  define('DB_USER','neu_user');")
+    }
+
+    func testUpdateLeavesCommentedLinesAlone() {
+        let config = "// define('DB_NAME', 'kommentar');\n# define('DB_USER', 'kommentar');\n/* x */\ndefine('DB_NAME', 'alt');\n"
+        let out = WordPressSite.updatingDatabaseCredentials(in: config, database: newDB)
+        XCTAssertEqual(out, "// define('DB_NAME', 'kommentar');\n# define('DB_USER', 'kommentar');\n/* x */\ndefine('DB_NAME', 'neu_db');\n")
+    }
+
+    func testUpdateEscapesSpecialCharactersInPassword() {
+        let db = DatabaseInfo(name: "n", user: "u", password: #"a'b\c"#)
+        let out = WordPressSite.updatingDatabaseCredentials(in: "define('DB_NAME','alt');\ndefine('DB_PASSWORD', 'it\\'s');", database: db)
+        XCTAssertEqual(out, #"define('DB_NAME','n');"# + "\n" + #"define('DB_PASSWORD', 'a\'b\\c');"#)
+    }
+
+    func testUpdateReturnsNilWithoutDBNameOrChange() {
+        XCTAssertNil(WordPressSite.updatingDatabaseCredentials(in: "define('DB_USER', 'x');", database: newDB))
+        XCTAssertNil(WordPressSite.updatingDatabaseCredentials(in: "// define('DB_NAME', 'x');", database: newDB))
+        XCTAssertNil(WordPressSite.updatingDatabaseCredentials(
+            in: "define('DB_NAME', 'neu_db');\ndefine('DB_USER', 'neu_user');\ndefine('DB_PASSWORD', 'pw');\ndefine('DB_HOST', 'localhost');", database: newDB))
+    }
+
+    func testUpdateKeepsRestOfFile() {
+        let config = WordPressCore.wpConfig(database: DatabaseInfo(name: "a", user: "b", password: "c"), tablePrefix: "xy_")
+        let out = WordPressSite.updatingDatabaseCredentials(in: config, database: newDB)
+        XCTAssertNotNil(out)
+        XCTAssertEqual(out?.replacingOccurrences(of: "neu_db", with: "a").replacingOccurrences(of: "neu_user", with: "b").replacingOccurrences(of: "'pw'", with: "'c'"), config)
+    }
 }

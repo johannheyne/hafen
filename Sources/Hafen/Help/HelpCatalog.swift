@@ -216,6 +216,7 @@ extension HelpCatalog {
                     .paragraph(String(localized: "Choose the folder that contains the public entry point (usually index.php). For frameworks such as Laravel or Symfony, that is the `public` subfolder, not the project folder itself. If you pick a folder named `public`, Hafen suggests the name of the folder above it as the project name.")),
                     .paragraph(String(localized: "The folder must exist. Files starting with `.ht` (such as .htaccess or .htpasswd) are never delivered. Hafen never deletes anything in this folder – not even when you remove the project.")),
                     .paragraph(String(localized: "When you choose a folder, Hafen checks it for WordPress (.htaccess and wp-config.php) to set up the rewrite rules.")),
+                    .paragraph(String(localized: "If the folder already contains a WordPress installation and you create a new database for the project, Hafen enters the new database credentials in its wp-config.php (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST). The rest of the file stays unchanged.")),
                     .paragraph(String(localized: "Folders on external drives work, but the project only runs while the drive is connected.")),
                 ],
                 related: [.rewriteRules, .deleteProject]),
