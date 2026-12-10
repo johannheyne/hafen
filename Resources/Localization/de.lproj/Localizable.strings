@@ -16,7 +16,6 @@
 "Delete Permanently" = "Endgültig löschen";
 "Remove Project Only (Keep Database)" = "Nur Projekt entfernen (Datenbank erhalten)";
 "Emptying deletes all tables in the database. Without emptying, only tables contained in the dump are replaced. Tip: export first." = "Beim Leeren werden alle Tabellen der Datenbank gelöscht. Ohne Leeren werden nur Tabellen ersetzt, die im Dump enthalten sind. Tipp: vorher exportieren.";
-"Import a WordPress backup (.wpress)" = "WordPress-Backup (.wpress) importieren";
 "Error" = "Fehler";
 "PHP settings" = "PHP-Einstellungen";
 "Show logs" = "Logs anzeigen";
@@ -30,7 +29,6 @@
 "Create" = "Anlegen";
 "Start Folder" = "Ordner starten";
 "Open Hafen" = "Hafen öffnen";
-"Create a new project" = "Neues Projekt anlegen";
 "Click “+” to add a project." = "Mit „+“ ein Projekt anlegen.";
 "Start all servers" = "Alle Server starten";
 "Quit Hafen" = "Hafen beenden";
@@ -90,7 +88,6 @@
 "Stop" = "Stoppen";
 "Search projects" = "Projekte suchen";
 "Clear search" = "Suche löschen";
-"Add or import a project" = "Projekt hinzufügen oder importieren";
 "Empty Database and Import" = "Datenbank leeren und importieren";
 "Start only the projects in “%@”" = "Nur die Projekte in „%@“ starten";
 "On Start All" = "Beim Gesamtstart";
@@ -122,7 +119,6 @@
 "%@ – not installed" = "%@ – nicht installiert";
 "Start with all" = "Mitstarten";
 "Memory %@ · Upload %@ · Runtime %lld s · Input vars %lld · Errors %@" = "Speicher %@ · Upload %@ · Laufzeit %lld s · Input-Vars %lld · Fehler %@";
-"Import WordPress" = "WordPress importieren";
 "Done" = "Fertig";
 "Unassigned Databases" = "Nicht zugeordnete Datenbanken";
 "Delete database and its users" = "Datenbank und ihre Benutzer löschen";
@@ -249,7 +245,6 @@
 "Database (one is enough – recommended: MySQL)" = "Datenbank (eine genügt – empfohlen: MySQL)";
 "Install…" = "Installieren …";
 "Port for Adminer, used at the next start." = "Port für Adminer, wird beim nächsten Start verwendet.";
-"Target folder" = "Zielordner";
 "Uninstall" = "Deinstallieren";
 "unknown" = "unbekannt";
 "• Install location: %@" = "• Installationsort: %@";
@@ -259,7 +254,6 @@
 "Choose Backup…" = "Backup wählen …";
 "Install" = "Installieren";
 "Adminer port" = "Adminer-Port";
-"client.test" = "kunde.test";
 "A new password will be set for user %@. Please adjust existing configurations (e.g. wp-config.php)." = "Für Benutzer %@ wird ein neues Passwort gesetzt. Bestehende Konfigurationen (z. B. wp-config.php) bitte anpassen.";
 "General" = "Allgemein";
 "Xdebug for PHP %@" = "Xdebug für PHP %@";
@@ -503,7 +497,6 @@
 "Host" = "Host";
 "Port" = "Port";
 "Socket" = "Socket";
-"Domain" = "Domain";
 "Domains" = "Domains";
 "WordPress" = "WordPress";
 "PHP" = "PHP";
@@ -597,7 +590,6 @@
 "Choose the PHP version and, if needed, “Create new database + user”." = "Wähle die PHP-Version und bei Bedarf „Neue Datenbank + Benutzer anlegen“.";
 "Click “Create”. macOS asks for your administrator password because Hafen adds the domain to /etc/hosts." = "Klicke auf „Anlegen“. macOS fragt nach deinem Administrator-Passwort, weil Hafen die Domain in /etc/hosts einträgt.";
 "Click “Start” in the toolbar, then “Open in Browser”." = "Klicke in der Symbolleiste auf „Starten“ und danach auf „Im Browser öffnen“.";
-"The database credentials are shown in the project under “Database” – enter them in your application’s configuration (for WordPress: wp-config.php). To bring an existing WordPress site over, use “Import WordPress” instead." = "Die Zugangsdaten der Datenbank stehen im Projekt unter „Datenbank“ – trage sie in die Konfiguration deiner Anwendung ein (bei WordPress: wp-config.php). Um eine bestehende WordPress-Seite zu übernehmen, nimm stattdessen „WordPress importieren“.";
 "Using This Help" = "Diese Hilfe verwenden";
 "Hafen explains every setting right where it is – with small info buttons – and in this help window." = "Hafen erklärt jede Einstellung direkt dort, wo sie steht – mit kleinen Info-Buttons – und in diesem Hilfefenster.";
 "Info buttons" = "Info-Buttons";
@@ -617,7 +609,6 @@
 "Gray and dimmed: the project is inactive." = "Grau und abgeblendet: Das Projekt ist nicht aktiv.";
 "A lightning icon marks projects and folders that deviate from the default for “Start All Servers”. The labels on the right show the web server and the PHP version." = "Ein Blitz-Symbol markiert Projekte und Ordner, die beim Gesamtstart von der Grundeinstellung abweichen. Die Etiketten rechts zeigen Webserver und PHP-Version.";
 "Search" = "Suche";
-"“Search projects” looks at name, domains, folder path, list folder, PHP version, web server and database name. With several words, all of them must match. The “+” menu next to the search field creates a new project or imports a WordPress backup." = "„Projekte suchen“ durchsucht Name, Domains, Ordnerpfad, Listen-Ordner, PHP-Version, Webserver und Datenbankname. Bei mehreren Wörtern müssen alle passen. Das Menü „+“ neben dem Suchfeld legt ein neues Projekt an oder importiert ein WordPress-Backup.";
 "Right-click" = "Rechtsklick";
 "The context menu of a project starts or stops it, sets “On Start All”, moves it to a folder and opens the editor. The context menu of a folder offers the same for all its projects, plus rename, move and dissolve." = "Das Kontextmenü eines Projekts startet oder beendet es, legt „Beim Gesamtstart“ fest, verschiebt es in einen Ordner und öffnet den Editor. Das Kontextmenü eines Ordners bietet dasselbe für alle seine Projekte, dazu Umbenennen, Verschieben und Auflösen.";
 "Project Name" = "Projektname";
@@ -760,7 +751,6 @@
 "**Empty Database and Import**: deletes all tables of the database first, then imports. User and rights are kept. Use this to replace the database completely." = "**Datenbank leeren und importieren**: löscht zuerst alle Tabellen der Datenbank und importiert dann. Benutzer und Rechte bleiben erhalten. So ersetzt du die Datenbank vollständig.";
 "**Import Without Emptying**: only tables contained in the dump are replaced; other tables stay." = "**Importieren, ohne zu leeren**: Nur Tabellen, die im Dump enthalten sind, werden ersetzt; andere Tabellen bleiben.";
 "The import stops at the first SQL error. The file is read as utf8mb4." = "Der Import bricht beim ersten SQL-Fehler ab. Die Datei wird als utf8mb4 gelesen.";
-"Pitfall: a dump of a live website still contains its live addresses. Hafen does not replace them here – for WordPress use a search-and-replace tool afterwards, or import a .wpress backup with “Import WordPress”, which adjusts the addresses automatically." = "Fallstrick: Ein Dump einer Live-Website enthält noch deren Live-Adressen. Hafen ersetzt sie hier nicht – nutze bei WordPress danach ein Suchen-und-Ersetzen-Werkzeug oder importiere ein .wpress-Backup mit „WordPress importieren“, das die Adressen automatisch anpasst.";
 "Adminer" = "Adminer";
 "Adminer manages databases in the browser: browse tables, edit data, run SQL." = "Adminer verwaltet Datenbanken im Browser: Tabellen ansehen, Daten bearbeiten, SQL ausführen.";
 "Install it in Setup. Hafen downloads the single PHP file (about 0.5 MB), checks its checksum and serves it via Caddy at http://127.0.0.1:8090 – reachable only from this Mac. It uses the newest installed PHP version, at least PHP 7.4. The servers must be running." = "Installiere es in der Einrichtung. Hafen lädt die einzelne PHP-Datei (etwa 0,5 MB) herunter, prüft ihre Prüfsumme und stellt sie über Caddy unter http://127.0.0.1:8090 bereit – erreichbar nur von diesem Mac. Verwendet wird die neueste installierte PHP-Version, mindestens PHP 7.4. Die Server müssen laufen.";
@@ -876,9 +866,7 @@
 "While such a task runs, a progress window locks Setup. If you quit Hafen then, it asks: “Quit When Finished”, “Cancel and Quit” or “Don’t Quit”." = "Während ein solcher Vorgang läuft, sperrt ein Fortschrittsfenster die Einrichtung. Beendest du Hafen in dieser Zeit, fragt es nach: „Nach Abschluss beenden“, „Abbrechen und beenden“ oder „Nicht beenden“.";
 "If the task was interrupted, a warning appears at the top of Setup. “Repair” repeats it cleanly: Homebrew formulas are reinstalled, leftovers of downloads removed, uninstallations completed. For Homebrew itself, the installation dialog opens. “Dismiss” only hides the message." = "Wurde der Vorgang unterbrochen, erscheint oben in der Einrichtung eine Warnung. „Reparieren“ wiederholt ihn sauber: Homebrew-Formeln werden neu installiert, Reste von Downloads entfernt, Deinstallationen abgeschlossen. Für Homebrew selbst öffnet sich der Installationsdialog. „Verwerfen“ blendet die Meldung nur aus.";
 "An interrupted MySQL or Adminer update leaves the previous version intact; the update stays available." = "Ein abgebrochenes MySQL- oder Adminer-Update lässt die bisherige Version intakt; das Update bleibt angeboten.";
-"WordPress Import" = "WordPress-Import";
 "Importing a WordPress Backup" = "WordPress-Backup importieren";
-"“Import WordPress” turns a backup of the plugin All-in-One WP Migration (.wpress file) into a ready-to-run local project." = "„WordPress importieren“ macht aus einem Backup des Plugins All-in-One WP Migration (.wpress-Datei) ein lauffähiges lokales Projekt.";
 "What Hafen does" = "Was Hafen dabei tut";
 "Checks the backup and downloads WordPress in the version of the backup from wordpress.org (checksum verified; if that version isn’t available, the current one)." = "Prüft das Backup und lädt WordPress in der Version des Backups von wordpress.org (mit Prüfsumme; ist diese Version nicht verfügbar, die aktuelle).";
 "Extracts plugins, themes and uploads into the target folder." = "Entpackt Plugins, Themes und Uploads in den Zielordner.";
@@ -896,24 +884,18 @@
 "A single site – multisite backups are not supported." = "Eine einzelne Website – Multisite-Backups werden nicht unterstützt.";
 "Contains a database." = "Enthält eine Datenbank.";
 "Target of the Import" = "Ziel des Imports";
-"Name, list folder, domain, target folder, PHP version and HTTPS of the new project." = "Name, Listen-Ordner, Domain, Zielordner, PHP-Version und HTTPS des neuen Projekts.";
-"The **target folder** becomes the project’s document root; WordPress is installed there. It must be new or empty (only a .DS_Store file is allowed) and is created if necessary." = "Der **Zielordner** wird zum Document Root des Projekts; WordPress wird dort installiert. Er muss neu oder leer sein (nur eine .DS_Store-Datei ist erlaubt) und wird bei Bedarf angelegt.";
-"The **domain** and **HTTPS** together form the new address of the site (https:// or http://), which replaces the old address in the database. Changing HTTPS later requires adjusting the address in WordPress." = "**Domain** und **HTTPS** ergeben zusammen die neue Adresse der Website (https:// oder http://), die in der Datenbank die alte Adresse ersetzt. HTTPS später zu ändern erfordert, die Adresse in WordPress anzupassen.";
-"Choose a **PHP version** close to that of the live site. A new database with its own user is always created." = "Wähle eine **PHP-Version** nahe an der der Live-Seite. Es wird immer eine neue Datenbank mit eigenem Benutzer angelegt.";
 "Logs Window" = "Fenster „Logs“";
 "The “Logs” window shows the output of all services – the first place to look when something doesn’t work." = "Das Fenster „Logs“ zeigt die Ausgaben aller Dienste – die erste Anlaufstelle, wenn etwas nicht funktioniert.";
 "Open it with the button in the toolbar of the main window. Choose a log at the top; the newest lines (up to about 200 KB) are shown at the end." = "Du öffnest es mit dem Button in der Symbolleiste des Hauptfensters. Oben wählst du ein Log; die neuesten Zeilen (bis etwa 200 KB) stehen am Ende.";
 "**caddy**: web server, certificates, configuration errors." = "**caddy**: Webserver, Zertifikate, Konfigurationsfehler.";
 "**database**: MySQL or MariaDB." = "**database**: MySQL bzw. MariaDB.";
 "**php-X.Y-errors**: PHP errors of your projects. **php-X.Y** and **php-X.Y-fpm**: output of the PHP-FPM process." = "**php-X.Y-errors**: PHP-Fehler deiner Projekte. **php-X.Y** und **php-X.Y-fpm**: Ausgaben des PHP-FPM-Prozesses.";
-"**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**: the respective component." = "**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**: die jeweilige Komponente.";
 "“Refresh” reloads the list and content. “Clear” empties the selected log, “Clear All” all logs – this is safe while the services are running. “Show in Finder” opens the logs folder." = "„Aktualisieren“ lädt Liste und Inhalt neu. „Leeren“ leert das gewählte Log, „Alle leeren“ alle Logs – das ist auch bei laufenden Diensten unbedenklich. „Im Finder zeigen“ öffnet den Log-Ordner.";
 "Maximum Size per Log File" = "Maximale Größe je Log-Datei";
 "Keeps log files from growing without limit." = "Verhindert, dass Log-Dateien unbegrenzt wachsen.";
 "If a log is larger than the chosen size (1, 5, 10, 50 or 100 MB), Hafen keeps only its newer half. This is checked at launch, every hour and right after changing the setting. Default: 5 MB." = "Ist ein Log größer als die gewählte Größe (1, 5, 10, 50 oder 100 MB), behält Hafen nur seine jüngere Hälfte. Geprüft wird beim Start, stündlich und direkt nach dem Ändern der Einstellung. Standard: 5 MB.";
 "“Unlimited” turns trimming off – then clear large logs yourself in the “Logs” window." = "„Unbegrenzt“ schaltet das Kürzen ab – große Logs leerst du dann selbst im Fenster „Logs“.";
 
-"“Overview” at the top of the list shows the start page with the Hafen version and the most important actions: new project, WordPress import, databases, mail, logs and Setup. They work exactly like the buttons in the toolbar." = "„Übersicht“ oben in der Liste zeigt die Startseite mit der Hafen-Version und den wichtigsten Aktionen: neues Projekt, WordPress-Import, Datenbanken, Mails, Logs und Einrichtung. Sie funktionieren genauso wie die Buttons in der Symbolleiste.";
 "To return to the overview, click “Overview”, press Esc in the list or Command-click the selected project. Hafen remembers the selected project – or the overview – and restores it at the next start." = "Zurück zur Übersicht kommst du mit einem Klick auf „Übersicht“, mit Esc in der Liste oder per Befehlstaste-Klick auf das ausgewählte Projekt. Hafen merkt sich das ausgewählte Projekt – oder die Übersicht – und stellt es beim nächsten Start wieder her.";
 
 /* ----- Hilfe – Unter der Haube ----- */
@@ -1061,7 +1043,6 @@
 "**php-X.Y-errors**: PHP errors of your projects (`php_value[error_log]`), unless the application sets its own log file." = "**php-X.Y-errors**: PHP-Fehler deiner Projekte (`php_value[error_log]`), sofern die Anwendung keine eigene Log-Datei festlegt.";
 "**apache-error**: Apache’s ErrorLog. No access log is written." = "**apache-error**: Apaches ErrorLog. Ein Zugriffs-Log wird nicht geschrieben.";
 "**database-init** and **database-upgrade**: output when the data folder is created and after a MariaDB update." = "**database-init** und **database-upgrade**: Ausgaben beim Anlegen des Datenordners und nach einem MariaDB-Update.";
-"**bonjour** and **wpress-import**: announcing .local domains and the WordPress import." = "**bonjour** und **wpress-import**: das Ankündigen von .local-Domains und der WordPress-Import.";
 "Follow a log live in Terminal:" = "Ein Log live im Terminal verfolgen:";
 "Hafen opens the logs in append mode, so emptying them while services are running is safe. It trims them to the maximum size set in Setup." = "Hafen öffnet die Logs im Anhängemodus, daher kannst du sie auch bei laufenden Diensten gefahrlos leeren. Hafen kürzt sie auf die in der Einrichtung festgelegte Maximalgröße.";
 "PID files" = "PID-Dateien";
@@ -1148,3 +1129,62 @@
 "Appearance" = "Erscheinungsbild";
 "Standard" = "Standard";
 "Dark Slate" = "Dunkel (Schiefer)";
+
+/* ===== Neues Projekt: WordPress-Backup und neue WordPress-Installation ===== */
+"Start with" = "Beginnen mit";
+"Existing folder" = "Vorhandener Ordner";
+"WordPress backup (.wpress)" = "WordPress-Backup (.wpress)";
+"New WordPress installation" = "Neue WordPress-Installation";
+"Reading backup …" = "Backup wird gelesen …";
+"Create a new project – from a folder, a WordPress backup or a new WordPress installation" = "Neues Projekt anlegen – aus einem Ordner, einem WordPress-Backup oder als neue WordPress-Installation";
+"An unassigned database with this name already exists – please choose a different name." = "Eine nicht zugeordnete Datenbank mit diesem Namen gibt es bereits – bitte wähle einen anderen Namen.";
+"The database %@ already exists – please choose a different name." = "Die Datenbank %@ gibt es bereits – bitte wähle einen anderen Namen.";
+"Site title" = "Titel der Website";
+"Project name" = "Projektname";
+"Admin username" = "Admin-Benutzername";
+"Admin password" = "Admin-Passwort";
+"Generate" = "Erzeugen";
+"Generate a new strong password" = "Neues sicheres Passwort erzeugen";
+"Admin email" = "Admin-E-Mail";
+"Language" = "Sprache";
+"Hafen installs the current WordPress version. Note the password – you need it to log in." = "Hafen installiert die aktuelle WordPress-Version. Notiere dir das Passwort – du brauchst es zum Anmelden.";
+
+/* ===== WordPress-Installation (Engine) ===== */
+"A database is required for the WordPress installation." = "Für die WordPress-Installation ist eine Datenbank nötig.";
+"PHP %@ is not installed." = "PHP %@ ist nicht installiert.";
+"The PHP command line program for PHP %@ wasn’t found next to %@ (expected: bin/php)." = "Das Kommandozeilenprogramm von PHP %@ wurde neben %@ nicht gefunden (erwartet: bin/php).";
+"Setting up WordPress …" = "WordPress wird eingerichtet …";
+"Installer output:\n%@" = "Ausgabe des Installers:\n%@";
+"WordPress’s installer failed (exit code %lld):\n%@" = "Der Installer von WordPress ist fehlgeschlagen (Exit-Code %lld):\n%@";
+"WordPress is installed, but the language pack “%@” couldn’t be downloaded. The site stays in English for now – you can add the language later in WordPress under Settings → General. Details are in the “wordpress-install” log (“Logs” window)." = "WordPress ist installiert, aber das Sprachpaket „%@“ konnte nicht geladen werden. Die Website bleibt vorerst englisch – die Sprache kannst du später in WordPress unter Einstellungen → Allgemein ergänzen. Details im Log „wordpress-install“ (Fenster „Logs“).";
+"Installation complete." = "Installation abgeschlossen.";
+"WordPress installation failed:\n%@" = "WordPress-Installation fehlgeschlagen:\n%@";
+"The username may only contain letters, digits, spaces and the characters _ . - @." = "Der Benutzername darf nur Buchstaben, Ziffern, Leerzeichen und die Zeichen _ . - @ enthalten.";
+"Please enter a password for the administrator." = "Bitte gib ein Passwort für den Administrator ein.";
+"Please enter a valid email address for the administrator." = "Bitte gib eine gültige E-Mail-Adresse für den Administrator ein.";
+
+/* ===== Hilfe – WordPress ===== */
+"**bonjour**, **wpress-import** and **wordpress-install**: announcing .local domains, the WordPress import and the installation of a new WordPress." = "**bonjour**, **wpress-import** und **wordpress-install**: das Ankündigen von .local-Domains, der WordPress-Import und die Installation eines neuen WordPress.";
+"The database credentials are shown in the project under “Database” – enter them in your application’s configuration (for WordPress: wp-config.php). To bring an existing WordPress site over or to start a fresh one, choose “WordPress backup (.wpress)” or “New WordPress installation” under “Start with” at the top of the dialog." = "Die Zugangsdaten der Datenbank stehen im Projekt unter „Datenbank“ – trage sie in die Konfiguration deiner Anwendung ein (bei WordPress: wp-config.php). Um eine bestehende WordPress-Seite zu übernehmen oder eine neue zu beginnen, wähle oben im Dialog unter „Beginnen mit“ „WordPress-Backup (.wpress)“ oder „Neue WordPress-Installation“.";
+"“Search projects” looks at name, domains, folder path, list folder, PHP version, web server and database name. With several words, all of them must match. The “+” button next to the search field creates a new project." = "„Projekte suchen“ durchsucht Name, Domains, Ordnerpfad, Listen-Ordner, PHP-Version, Webserver und Datenbankname. Bei mehreren Wörtern müssen alle passen. Der Button „+“ neben dem Suchfeld legt ein neues Projekt an.";
+"“Overview” at the top of the list shows the start page with the Hafen version and the most important actions: new project, databases, mail, logs and Setup. They work exactly like the buttons in the toolbar." = "„Übersicht“ oben in der Liste zeigt die Startseite mit der Hafen-Version und den wichtigsten Aktionen: neues Projekt, Datenbanken, Mails, Logs und Einrichtung. Sie funktionieren genauso wie die Buttons in der Symbolleiste.";
+"Pitfall: a dump of a live website still contains its live addresses. Hafen does not replace them here – for WordPress use a search-and-replace tool afterwards, or create the project from a .wpress backup (“+”, “Start with: WordPress backup”), which adjusts the addresses automatically." = "Fallstrick: Ein Dump einer Live-Website enthält noch deren Live-Adressen. Hafen ersetzt sie hier nicht – nutze bei WordPress danach ein Suchen-und-Ersetzen-Werkzeug oder lege das Projekt aus einem .wpress-Backup an („+“, „Beginnen mit: WordPress-Backup“), das die Adressen automatisch anpasst.";
+"A backup of the plugin All-in-One WP Migration (.wpress file) becomes a ready-to-run local project." = "Aus einem Backup des Plugins All-in-One WP Migration (.wpress-Datei) wird ein lauffähiges lokales Projekt.";
+"Click “+” (“New Project”) and choose “WordPress backup (.wpress)” under “Start with”. Choose the backup, check the suggested name, domain and PHP version, choose an empty target folder and click “Create”." = "Klicke auf „+“ („Neues Projekt“) und wähle unter „Beginnen mit“ „WordPress-Backup (.wpress)“. Wähle das Backup, prüfe die vorgeschlagenen Werte für Name, Domain und PHP-Version, wähle einen leeren Zielordner und klicke auf „Anlegen“.";
+"The folder, domains and settings of the new project." = "Ordner, Domains und Einstellungen des neuen Projekts.";
+"The **folder (document root)** is the target: WordPress is installed there. It must be new or empty (only a .DS_Store file is allowed) and is created if necessary." = "Der **Ordner (Document Root)** ist das Ziel: Dort wird WordPress installiert. Er muss neu oder leer sein (nur eine .DS_Store-Datei ist erlaubt) und wird bei Bedarf angelegt.";
+"The first **domain** and **HTTPS** together form the new address of the site (https:// or http://), which replaces the old address in the database. Changing HTTPS later requires adjusting the address in WordPress." = "Die erste **Domain** und **HTTPS** ergeben zusammen die neue Adresse der Website (https:// oder http://), die in der Datenbank die alte Adresse ersetzt. Wird HTTPS später geändert, muss die Adresse in WordPress angepasst werden.";
+"Choose a **PHP version** close to that of the live site. A new database with its own user is always created; you can choose its name. All other settings of the dialog – web server, rewrite rules, PHP settings – apply as for any project." = "Wähle eine **PHP-Version** nahe der der Live-Website. Es wird immer eine neue Datenbank mit eigenem Benutzer angelegt; ihren Namen kannst du wählen. Alle übrigen Einstellungen des Dialogs – Webserver, Umschreiberegeln, PHP-Einstellungen – gelten wie bei jedem Projekt.";
+"Installing a New WordPress" = "Neues WordPress installieren";
+"“New WordPress installation” creates a project with a fresh, ready-to-use WordPress site." = "„Neue WordPress-Installation“ legt ein Projekt mit einer frischen, sofort nutzbaren WordPress-Website an.";
+"Click “+” (“New Project”) and choose “New WordPress installation” under “Start with”. Enter name and domain, choose a new or empty folder and fill in the WordPress fields." = "Klicke auf „+“ („Neues Projekt“) und wähle unter „Beginnen mit“ „Neue WordPress-Installation“. Gib Name und Domain ein, wähle einen neuen oder leeren Ordner und fülle die WordPress-Felder aus.";
+"WordPress fields" = "WordPress-Felder";
+"**Site title**: the name of the site; empty uses the project name." = "**Titel der Website**: der Name der Website; leer wird der Projektname verwendet.";
+"**Admin username** and **Admin password**: the login for the WordPress dashboard. Hafen suggests a strong random password – “Generate” creates a new one. Note it down; Hafen doesn’t save it." = "**Admin-Benutzername** und **Admin-Passwort**: die Anmeldung im WordPress-Dashboard. Hafen schlägt ein sicheres Zufallspasswort vor – „Erzeugen“ erstellt ein neues. Notiere es dir; Hafen speichert es nicht.";
+"**Admin email**: empty uses admin@ and the first domain. Emails stay local; with Mailpit you can read them." = "**Admin-E-Mail**: leer wird admin@ mit der ersten Domain verwendet. E-Mails bleiben lokal; mit Mailpit kannst du sie lesen.";
+"**Language**: English or German. For German, Hafen downloads the language pack from wordpress.org; if that fails, the site is installed in English and Hafen tells you." = "**Sprache**: Englisch oder Deutsch. Für Deutsch lädt Hafen das Sprachpaket von wordpress.org; klappt das nicht, wird die Website englisch installiert und Hafen weist darauf hin.";
+"Downloads the current WordPress version from wordpress.org (checksum verified) into the folder." = "Lädt die aktuelle WordPress-Version von wordpress.org (Prüfsumme geprüft) in den Ordner.";
+"Creates the project with a new database and writes wp-config.php." = "Legt das Projekt mit einer neuen Datenbank an und schreibt die wp-config.php.";
+"Runs WordPress’s own installer with the command line PHP of the chosen version, sets the address from domain and HTTPS and turns on pretty permalinks (/post-name/)." = "Führt den Installer von WordPress selbst mit dem Kommandozeilen-PHP der gewählten Version aus, setzt die Adresse aus Domain und HTTPS und schaltet sprechende Permalinks ein (/beitragsname/).";
+"If something fails, Hafen removes everything it created (project, database, files). Details are in the log “wordpress-install”." = "Schlägt etwas fehl, entfernt Hafen alles, was es angelegt hat (Projekt, Datenbank, Dateien). Details stehen im Log „wordpress-install“.";
+"**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**, **wordpress-install**: the respective component." = "**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**, **wordpress-install**: die jeweilige Komponente.";

@@ -539,14 +539,15 @@ extension HelpCatalog {
                 ├── apache-error.log
                 ├── mailpit.log
                 ├── bonjour.log
-                └── wpress-import.log
+                ├── wpress-import.log
+                └── wordpress-install.log
                 """#),
                 .bullet(String(localized: "**caddy**, **database**, **php-X.Y**, **apache**, **mailpit**: everything the program prints. Hafen adds a line with date and service name at every start.")),
                 .bullet(String(localized: "**php-X.Y-fpm**: the log of the PHP-FPM process itself (`error_log` in the global section), including output of its workers.")),
                 .bullet(String(localized: "**php-X.Y-errors**: PHP errors of your projects (`php_value[error_log]`), unless the application sets its own log file.")),
                 .bullet(String(localized: "**apache-error**: Apache’s ErrorLog. No access log is written.")),
                 .bullet(String(localized: "**database-init** and **database-upgrade**: output when the data folder is created and after a MariaDB update.")),
-                .bullet(String(localized: "**bonjour** and **wpress-import**: announcing .local domains and the WordPress import.")),
+                .bullet(String(localized: "**bonjour**, **wpress-import** and **wordpress-install**: announcing .local domains, the WordPress import and the installation of a new WordPress.")),
                 .paragraph(String(localized: "Follow a log live in Terminal:")),
                 .code(#"""
                 tail -f "$HOME/Library/Application Support/Hafen/logs/php-8.3-errors.log"

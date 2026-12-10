@@ -5,7 +5,6 @@ import SwiftUI
 /// ausgeführt werden sie von `ContentView.perform(_:)`.
 enum MainAction: Hashable {
     case newProject
-    case importWordPress
     case databases
     case mail
     case logs
@@ -14,7 +13,6 @@ enum MainAction: Hashable {
     var title: LocalizedStringKey {
         switch self {
         case .newProject: return "New Project"
-        case .importWordPress: return "Import WordPress"
         case .databases: return "Databases"
         case .mail: return "Mail"
         case .logs: return "Logs"
@@ -26,7 +24,6 @@ enum MainAction: Hashable {
     func systemImage(_ engine: Engine) -> String {
         switch self {
         case .newProject: return "plus"
-        case .importWordPress: return "square.and.arrow.down"
         case .databases: return "cylinder.split.1x2"
         case .mail: return "envelope"
         case .logs: return "doc.text.magnifyingglass"
@@ -44,8 +41,7 @@ enum MainAction: Hashable {
     @MainActor
     func help(_ engine: Engine) -> LocalizedStringKey {
         switch self {
-        case .newProject: return "Create a new project"
-        case .importWordPress: return "Import a WordPress backup (.wpress)"
+        case .newProject: return "Create a new project – from a folder, a WordPress backup or a new WordPress installation"
         case .databases:
             return engine.adminerInstalled ? "Open all databases in Adminer (root)" : "Install Adminer in Setup"
         case .mail: return "Show captured emails in Mailpit"
@@ -65,7 +61,6 @@ enum MainAction: Hashable {
     @MainActor
     func isDisabled(_ engine: Engine) -> Bool {
         switch self {
-        case .importWordPress: return engine.busy != nil
         case .databases: return !engine.isRunning || engine.adminerSite == nil
         case .mail: return !engine.processes.isRunning(MailpitService.processName)
         case .newProject, .logs, .setup: return false

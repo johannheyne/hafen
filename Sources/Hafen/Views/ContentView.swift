@@ -27,7 +27,6 @@ struct ContentView: View {
     @AppStorage("selectedProject") private var storedSelection = ""
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var editor: EditorMode?
-    @State private var showWPressImport = false
     @State private var showSetup = false
     @State private var searchText = ""
     @FocusState private var searchFocused: Bool
@@ -116,7 +115,6 @@ struct ContentView: View {
             actionButton(.databases)
             if MainAction.mail.isAvailable(engine) { actionButton(.mail) }
             actionButton(.newProject)
-            actionButton(.importWordPress)
             actionButton(.logs)
             actionButton(.setup)
             Button { openWindow(id: HelpWindow.id) } label: { Label("Help", systemImage: "questionmark.circle") }
@@ -146,7 +144,6 @@ struct ContentView: View {
     private func perform(_ action: MainAction) {
         switch action {
         case .newProject: editor = .new(group: nil)
-        case .importWordPress: showWPressImport = true
         case .databases: engine.openDatabase(nil)
         case .mail: engine.openMailpit()
         case .logs: openWindow(id: "logs")
@@ -189,11 +186,6 @@ struct ContentView: View {
         .toolbar { toolbarContent }
         .sheet(item: $editor) { mode in
             ProjectEditorSheet(mode: mode) { saved in selection = saved.id }
-                .environmentObject(engine)
-                .appStyle()
-        }
-        .sheet(isPresented: $showWPressImport) {
-            WPressImportSheet { imported in selection = imported.id }
                 .environmentObject(engine)
                 .appStyle()
         }
@@ -278,19 +270,11 @@ extension ContentView {
             .background(RoundedRectangle(cornerRadius: 7).fill(.quaternary.opacity(0.6)))
             .background(Button("") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).hidden())
 
-            Menu {
-                ForEach([MainAction.newProject, .importWordPress], id: \.self) { action in
-                    Button { perform(action) } label: {
-                        Label(action.title, systemImage: action.systemImage(engine))
-                    }
-                    .disabled(action.isDisabled(engine))
-                }
-            } label: {
+            Button { perform(.newProject) } label: {
                 Image(systemName: "plus")
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help("Add or import a project")
+            .buttonStyle(.borderless)
+            .help(MainAction.newProject.help(engine))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

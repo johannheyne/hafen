@@ -90,13 +90,14 @@ private final class PercentThrottle: @unchecked Sendable {
     }
 }
 
-/// Thread-sicheres Anhängen an das Import-Log.
-private final class ImportLog: @unchecked Sendable {
+/// Thread-sicheres Anhängen an ein Log (WordPress-Import und -Installation).
+final class ImportLog: @unchecked Sendable {
     private let lock = NSLock()
-    private let url = Paths.log("wpress-import")
-    init() {
+    private let url: URL
+    init(name: String = "wpress-import", title: String = "WordPress-Import") {
+        url = Paths.log(name)
         try? FileManager.default.createDirectory(at: Paths.logs, withIntermediateDirectories: true)
-        write("\n=== WordPress-Import \(Date()) ===\n")
+        write("\n=== \(title) \(Date()) ===\n")
     }
     func write(_ text: String) {
         lock.lock(); defer { lock.unlock() }
@@ -234,6 +235,8 @@ extension Engine {
 
             for f in tempFiles { try? fm.removeItem(at: f) }
             log.line(String(localized: "Import complete."))
+            // Erst jetzt gibt es wp-config.php und .htaccess: Umschreiberegeln (Automatik) neu ermitteln.
+            do { try await apply() } catch { log.line(error.localizedDescription) }
             if problems > 0 {
                 errorMessage = String(localized: "The import is complete, but SQL errors occurred (\(problems)). See the “wpress-import” log for details (“Logs” window).")
             }
@@ -259,4 +262,4 @@ extension Engine {
 }
 
 /// Interner Abbruch, wenn `add` seinen Fehler schon gemeldet hat.
-private struct CancelledImport: Error {}
+struct CancelledImport: Error {}

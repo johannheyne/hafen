@@ -7,7 +7,7 @@ struct OverviewView: View {
     @EnvironmentObject var engine: Engine
     let perform: (MainAction) -> Void
 
-    private static let primary: [MainAction] = [.newProject, .importWordPress]
+    private static let primary: [MainAction] = [.newProject]
     private static let secondary: [MainAction] = [.databases, .mail, .logs, .setup]
 
     var body: some View {

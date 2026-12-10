@@ -27,15 +27,36 @@ struct ProjectEditorSheet: View {
     @State private var dbName = ""
     @State private var validationError: String?
     @State private var saving = false
+    /// Nur beim Anlegen: leerer/bestehender Ordner, WordPress-Backup oder neue WordPress-Installation.
+    enum StartMode: Hashable { case folder, backup, wordpress }
+    @State private var startMode: StartMode = .folder
+    @State private var backup = WPressSelection()
+    @State private var wordPress = WordPressSetup()
 
     private var existing: Project? {
         if case .edit(let p) = mode { return p } else { return nil }
     }
     private var hasDatabase: Bool { existing?.database != nil }
+    /// WordPress wird in einen neuen bzw. leeren Ordner installiert (Backup oder Neuinstallation).
+    private var installsWordPress: Bool { existing == nil && startMode != .folder }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Form {
+                if existing == nil {
+                    Section("Start with") {
+                        Picker("Start with", selection: $startMode) {
+                            Text("Existing folder").tag(StartMode.folder)
+                            Text("WordPress backup (.wpress)").tag(StartMode.backup)
+                            Text("New WordPress installation").tag(StartMode.wordpress)
+                        }
+                        .pickerStyle(.radioGroup)
+                        .labelsHidden()
+                        if startMode == .backup {
+                            WPressBackupPicker(selection: $backup, onLoaded: applySuggestions)
+                        }
+                    }
+                }
                 Section {
                     TextField("Name", text: $name, prompt: Text("Client project"))
                         .infoButton(.projectName)
@@ -61,11 +82,17 @@ struct ProjectEditorSheet: View {
                     Text("Freely selectable, separate multiple domains with commas. Recommended: .test extension")
                         .font(.appCaption).foregroundStyle(.secondary)
                     HStack {
-                        TextField("Folder (Document Root)", text: $documentRoot, prompt: Text("/path/to/project/public"))
+                        TextField("Folder (Document Root)", text: $documentRoot,
+                                  prompt: installsWordPress ? Text("/path/to/new/project") : Text("/path/to/project/public"))
                         Button("Choose…", action: chooseFolder)
-                        HelpButton(.documentRoot)
+                        HelpButton(installsWordPress ? (startMode == .backup ? .wpressTarget : .wordpressInstall) : .documentRoot)
+                    }
+                    if installsWordPress {
+                        Text("The folder must be new or empty. WordPress will be installed there.")
+                            .font(.appCaption).foregroundStyle(.secondary)
                     }
                 }
+                if installsWordPress && startMode == .wordpress { wordPressSection }
                 Section {
                     Picker("PHP version", selection: $phpVersion) {
                         ForEach(engine.sortedPHPVersions, id: \.self) { Text("PHP \(engine.phpDisplayVersion($0))").tag($0) }
@@ -122,6 +149,10 @@ struct ProjectEditorSheet: View {
                     if let db = existing?.database {
                         LabeledContent("Database", value: db.name)
                             .infoButton(.projectDatabase)
+                    } else if installsWordPress {
+                        LabeledContent("Database", value: String(localized: "Create new database + user"))
+                            .infoButton(.projectDatabase)
+                        newDatabaseFields
                     } else {
                         Picker("Database", selection: $dbChoice) {
                             Text("None").tag(DatabaseChoice.none)
@@ -136,11 +167,7 @@ struct ProjectEditorSheet: View {
                         .infoButton(.projectDatabase)
                         switch dbChoice {
                         case .new:
-                            TextField("Database name", text: $dbName, prompt: Text("automatic"))
-                            if engine.orphanDatabases.contains(where: { $0.name == ProjectRules.identifier(from: dbName, maxLength: 64) }) {
-                                Text("An unassigned database with this name already exists – please select it above as “Existing”.")
-                                    .font(.appCaption).foregroundStyle(.orange)
-                            }
+                            newDatabaseFields
                         case .existing(let name):
                             if let orphan = engine.orphanDatabases.first(where: { $0.name == name }) {
                                 Text(orphan.knownCredentials != nil
@@ -162,22 +189,27 @@ struct ProjectEditorSheet: View {
             }
             .formStyle(.grouped)
             .themedContentBackground()
+            .disabled(saving)
 
             if let validationError {
                 Text(validationError).foregroundStyle(.red).font(.appCallout).padding(.horizontal, 20)
             }
 
             HStack {
-                if saving { ProgressView().controlSize(.small) }
+                if saving {
+                    ProgressView().controlSize(.small)
+                    Text(engine.busy ?? "").font(.appCallout).foregroundStyle(.secondary).lineLimit(1)
+                }
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction).disabled(saving)
                 Button(existing == nil ? String(localized: "Create") : String(localized: "Save"), action: save)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(saving)
+                    .disabled(saving || (installsWordPress && startMode == .backup && backup.package == nil))
             }
             .padding(20)
         }
-        .frame(width: 520)
+        .frame(width: 540)
         .onAppear(perform: load)
         .onChange(of: documentRoot) { detectWordPress() }
         .task { if !hasDatabase && engine.database != nil { await engine.loadOrphanDatabases() } }
@@ -204,6 +236,58 @@ struct ProjectEditorSheet: View {
             phpVersion = engine.sortedPHPVersions.first ?? ""
             if case .new(let preset) = mode { group = preset ?? "" }
         }
+    }
+
+    /// Neue Datenbank: optionaler Name (sonst aus dem Projektnamen).
+    @ViewBuilder private var newDatabaseFields: some View {
+        TextField("Database name", text: $dbName, prompt: Text("automatic"))
+        if engine.orphanDatabases.contains(where: { $0.name == ProjectRules.identifier(from: dbName, maxLength: 64) }) {
+            Text(installsWordPress
+                 ? String(localized: "An unassigned database with this name already exists – please choose a different name.")
+                 : String(localized: "An unassigned database with this name already exists – please select it above as “Existing”."))
+                .font(.appCaption).foregroundStyle(.orange)
+        }
+    }
+
+    /// Angaben für eine neue WordPress-Installation. Leere Felder: Vorschläge (grau) werden übernommen.
+    private var wordPressSection: some View {
+        Section {
+            TextField("Site title", text: $wordPress.title,
+                      prompt: Text(name.isEmpty ? String(localized: "Project name") : name))
+            TextField("Admin username", text: $wordPress.adminUser, prompt: Text(verbatim: "admin"))
+            HStack {
+                TextField("Admin password", text: $wordPress.adminPassword)
+                    .font(.system(.body, design: .monospaced))
+                Button("Generate") { wordPress.adminPassword = WordPressInstall.generatePassword() }
+                    .help("Generate a new strong password")
+            }
+            TextField("Admin email", text: $wordPress.adminEmail,
+                      prompt: Text(verbatim: WordPressInstall.defaultEmail(domains: ProjectRules.parseDomains(domainsText))))
+            Picker("Language", selection: $wordPress.locale) {
+                ForEach(WordPressInstall.languages, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+            }
+        } header: {
+            HStack {
+                Text("WordPress")
+                HelpButton(.wordpressInstall)
+            }
+        } footer: {
+            Text("Hafen installs the current WordPress version. Note the password – you need it to log in.")
+                .font(.appCaption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Vorschläge aus dem Backup – nur für leere Felder.
+    private func applySuggestions(_ p: WPressPackage, file: URL) {
+        if name.isEmpty {
+            var base = file.deletingPathExtension().lastPathComponent
+            if let host = p.siteURL.flatMap({ URL(string: $0)?.host }), !host.isEmpty { base = host.replacingOccurrences(of: "www.", with: "") }
+            name = base
+        }
+        if domainsText.isEmpty {
+            domainsText = ProjectRules.identifier(from: name, maxLength: 40).replacingOccurrences(of: "_", with: "-") + ".test"
+        }
+        if let mm = WPressImport.majorMinor(p.phpVersion), engine.phpInstalled[mm] != nil { phpVersion = mm }
     }
 
     private func detectWordPress() {
@@ -331,7 +415,7 @@ struct ProjectEditorSheet: View {
         project.php = php
 
         if !hasDatabase {
-            switch dbChoice {
+            switch installsWordPress ? .new : dbChoice {
             case .none:
                 project.database = nil
             case .new:
@@ -340,7 +424,9 @@ struct ProjectEditorSheet: View {
                     db.name = ProjectRules.identifier(from: dbName, maxLength: 64)
                     db.user = String(db.name.prefix(32))
                     if engine.orphanDatabases.contains(where: { $0.name == db.name }) {
-                        validationError = String(localized: "The database \(db.name) already exists – please select it as “Existing”.")
+                        validationError = installsWordPress
+                            ? String(localized: "The database \(db.name) already exists – please choose a different name.")
+                            : String(localized: "The database \(db.name) already exists – please select it as “Existing”.")
                         return
                     }
                 }
@@ -355,17 +441,44 @@ struct ProjectEditorSheet: View {
             }
         }
 
-        if let error = engine.validate(project) {
+        if installsWordPress {
+            if documentRoot.trimmingCharacters(in: .whitespaces).isEmpty {
+                validationError = String(localized: "Please choose a target folder.")
+                return
+            }
+            if !WPressImport.isFolderEmpty(URL(fileURLWithPath: project.documentRoot)) {
+                validationError = String(localized: "The target folder is not empty.")
+                return
+            }
+        }
+        if let error = engine.validate(project, requireFolder: !installsWordPress) {
             validationError = error
             return
         }
+        if installsWordPress && startMode == .wordpress,
+           let error = WordPressInstall.validationError(
+               WordPressInstall.resolved(wordPress, projectName: project.name, domains: project.domains)) {
+            validationError = error
+            return
+        }
+        let archive = backup.archive
+        if installsWordPress && startMode == .backup && (archive == nil || backup.package == nil) { return }
         validationError = nil
         saving = true
         Task {
-            let ok = existing == nil ? await engine.add(project) : await engine.update(project)
+            let result: Project?
+            switch (existing == nil ? startMode : .folder, archive) {
+            case (.backup, let archive?):
+                result = await engine.importWPress(archive: archive, project: project)
+            case (.wordpress, _):
+                result = await engine.installWordPress(project: project, setup: wordPress)
+            default:
+                let ok = existing == nil ? await engine.add(project) : await engine.update(project)
+                result = ok ? project : nil
+            }
             saving = false
-            if ok {
-                onSaved(project)
+            if let result {
+                onSaved(result)
                 dismiss()
             }
         }

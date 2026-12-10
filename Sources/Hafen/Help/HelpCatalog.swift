@@ -63,6 +63,7 @@ extension HelpTopic {
         case wpressImport
         case wpressBackup
         case wpressTarget
+        case wordpressInstall
         case logs
         case logLimit
         case internalsOverview
@@ -130,9 +131,9 @@ extension HelpCatalog {
                     .bullet(String(localized: "Choose the PHP version and, if needed, “Create new database + user”.")),
                     .bullet(String(localized: "Click “Create”. macOS asks for your administrator password because Hafen adds the domain to /etc/hosts.")),
                     .bullet(String(localized: "Click “Start” in the toolbar, then “Open in Browser”.")),
-                    .paragraph(String(localized: "The database credentials are shown in the project under “Database” – enter them in your application’s configuration (for WordPress: wp-config.php). To bring an existing WordPress site over, use “Import WordPress” instead.")),
+                    .paragraph(String(localized: "The database credentials are shown in the project under “Database” – enter them in your application’s configuration (for WordPress: wp-config.php). To bring an existing WordPress site over or to start a fresh one, choose “WordPress backup (.wpress)” or “New WordPress installation” under “Start with” at the top of the dialog.")),
                 ],
-                related: [.domains, .documentRoot, .projectDatabase, .databaseCredentials, .wpressImport]),
+                related: [.domains, .documentRoot, .projectDatabase, .databaseCredentials, .wpressImport, .wordpressInstall]),
             HelpTopic(
                 id: .usingHelp,
                 title: String(localized: "Using This Help"),
@@ -164,11 +165,11 @@ extension HelpCatalog {
                     .bullet(String(localized: "Gray and dimmed: the project is inactive.")),
                     .paragraph(String(localized: "A lightning icon marks projects and folders that deviate from the default for “Start All Servers”. The labels on the right show the web server and the PHP version.")),
                     .heading(String(localized: "Search")),
-                    .paragraph(String(localized: "“Search projects” looks at name, domains, folder path, list folder, PHP version, web server and database name. With several words, all of them must match. The “+” menu next to the search field creates a new project or imports a WordPress backup.")),
+                    .paragraph(String(localized: "“Search projects” looks at name, domains, folder path, list folder, PHP version, web server and database name. With several words, all of them must match. The “+” button next to the search field creates a new project.")),
                     .heading(String(localized: "Right-click")),
                     .paragraph(String(localized: "The context menu of a project starts or stops it, sets “On Start All”, moves it to a folder and opens the editor. The context menu of a folder offers the same for all its projects, plus rename, move and dissolve.")),
                     .heading(String(localized: "Overview")),
-                    .paragraph(String(localized: "“Overview” at the top of the list shows the start page with the Hafen version and the most important actions: new project, WordPress import, databases, mail, logs and Setup. They work exactly like the buttons in the toolbar.")),
+                    .paragraph(String(localized: "“Overview” at the top of the list shows the start page with the Hafen version and the most important actions: new project, databases, mail, logs and Setup. They work exactly like the buttons in the toolbar.")),
                     .paragraph(String(localized: "To return to the overview, click “Overview”, press Esc in the list or Command-click the selected project. Hafen remembers the selected project – or the overview – and restores it at the next start.")),
                 ],
                 related: [.listFolder, .startWithAll, .startStopProject]),
@@ -456,7 +457,7 @@ extension HelpCatalog {
                     .bullet(String(localized: "**Empty Database and Import**: deletes all tables of the database first, then imports. User and rights are kept. Use this to replace the database completely.")),
                     .bullet(String(localized: "**Import Without Emptying**: only tables contained in the dump are replaced; other tables stay.")),
                     .paragraph(String(localized: "The import stops at the first SQL error. The file is read as utf8mb4.")),
-                    .paragraph(String(localized: "Pitfall: a dump of a live website still contains its live addresses. Hafen does not replace them here – for WordPress use a search-and-replace tool afterwards, or import a .wpress backup with “Import WordPress”, which adjusts the addresses automatically.")),
+                    .paragraph(String(localized: "Pitfall: a dump of a live website still contains its live addresses. Hafen does not replace them here – for WordPress use a search-and-replace tool afterwards, or create the project from a .wpress backup (“+”, “Start with: WordPress backup”), which adjusts the addresses automatically.")),
                 ],
                 related: [.databaseExport, .wpressImport]),
             HelpTopic(
@@ -708,12 +709,13 @@ extension HelpCatalog {
     }
 
     private static func chapterWordpress() -> HelpChapter {
-        HelpChapter(id: "wordpress", title: String(localized: "WordPress Import"), topics: [
+        HelpChapter(id: "wordpress", title: String(localized: "WordPress"), topics: [
             HelpTopic(
                 id: .wpressImport,
                 title: String(localized: "Importing a WordPress Backup"),
-                summary: String(localized: "“Import WordPress” turns a backup of the plugin All-in-One WP Migration (.wpress file) into a ready-to-run local project."),
+                summary: String(localized: "A backup of the plugin All-in-One WP Migration (.wpress file) becomes a ready-to-run local project."),
                 blocks: [
+                    .paragraph(String(localized: "Click “+” (“New Project”) and choose “WordPress backup (.wpress)” under “Start with”. Choose the backup, check the suggested name, domain and PHP version, choose an empty target folder and click “Create”.")),
                     .heading(String(localized: "What Hafen does")),
                     .bullet(String(localized: "Checks the backup and downloads WordPress in the version of the backup from wordpress.org (checksum verified; if that version isn’t available, the current one).")),
                     .bullet(String(localized: "Extracts plugins, themes and uploads into the target folder.")),
@@ -723,7 +725,7 @@ extension HelpCatalog {
                     .paragraph(String(localized: "If something fails, Hafen removes everything it created (project, database, files). Details are in the log “wpress-import”. If individual SQL statements fail, the import still completes and Hafen tells you how many errors occurred.")),
                     .paragraph(String(localized: "Log in afterwards with the user and password of the original site.")),
                 ],
-                related: [.wpressBackup, .wpressTarget, .databaseImport]),
+                related: [.wpressBackup, .wpressTarget, .wordpressInstall, .databaseImport]),
             HelpTopic(
                 id: .wpressBackup,
                 title: String(localized: "Choosing the Backup"),
@@ -740,13 +742,31 @@ extension HelpCatalog {
             HelpTopic(
                 id: .wpressTarget,
                 title: String(localized: "Target of the Import"),
-                summary: String(localized: "Name, list folder, domain, target folder, PHP version and HTTPS of the new project."),
+                summary: String(localized: "The folder, domains and settings of the new project."),
                 blocks: [
-                    .paragraph(String(localized: "The **target folder** becomes the project’s document root; WordPress is installed there. It must be new or empty (only a .DS_Store file is allowed) and is created if necessary.")),
-                    .paragraph(String(localized: "The **domain** and **HTTPS** together form the new address of the site (https:// or http://), which replaces the old address in the database. Changing HTTPS later requires adjusting the address in WordPress.")),
-                    .paragraph(String(localized: "Choose a **PHP version** close to that of the live site. A new database with its own user is always created.")),
+                    .paragraph(String(localized: "The **folder (document root)** is the target: WordPress is installed there. It must be new or empty (only a .DS_Store file is allowed) and is created if necessary.")),
+                    .paragraph(String(localized: "The first **domain** and **HTTPS** together form the new address of the site (https:// or http://), which replaces the old address in the database. Changing HTTPS later requires adjusting the address in WordPress.")),
+                    .paragraph(String(localized: "Choose a **PHP version** close to that of the live site. A new database with its own user is always created; you can choose its name. All other settings of the dialog – web server, rewrite rules, PHP settings – apply as for any project.")),
                 ],
-                related: [.domains, .https, .phpVersion, .listFolder]),
+                related: [.domains, .https, .phpVersion, .listFolder, .wordpressInstall]),
+            HelpTopic(
+                id: .wordpressInstall,
+                title: String(localized: "Installing a New WordPress"),
+                summary: String(localized: "“New WordPress installation” creates a project with a fresh, ready-to-use WordPress site."),
+                blocks: [
+                    .paragraph(String(localized: "Click “+” (“New Project”) and choose “New WordPress installation” under “Start with”. Enter name and domain, choose a new or empty folder and fill in the WordPress fields.")),
+                    .heading(String(localized: "WordPress fields")),
+                    .bullet(String(localized: "**Site title**: the name of the site; empty uses the project name.")),
+                    .bullet(String(localized: "**Admin username** and **Admin password**: the login for the WordPress dashboard. Hafen suggests a strong random password – “Generate” creates a new one. Note it down; Hafen doesn’t save it.")),
+                    .bullet(String(localized: "**Admin email**: empty uses admin@ and the first domain. Emails stay local; with Mailpit you can read them.")),
+                    .bullet(String(localized: "**Language**: English or German. For German, Hafen downloads the language pack from wordpress.org; if that fails, the site is installed in English and Hafen tells you.")),
+                    .heading(String(localized: "What Hafen does")),
+                    .bullet(String(localized: "Downloads the current WordPress version from wordpress.org (checksum verified) into the folder.")),
+                    .bullet(String(localized: "Creates the project with a new database and writes wp-config.php.")),
+                    .bullet(String(localized: "Runs WordPress’s own installer with the command line PHP of the chosen version, sets the address from domain and HTTPS and turns on pretty permalinks (/post-name/).")),
+                    .paragraph(String(localized: "If something fails, Hafen removes everything it created (project, database, files). Details are in the log “wordpress-install”.")),
+                ],
+                related: [.wpressImport, .wpressTarget, .domains, .https, .phpVersion]),
         ])
     }
 
@@ -761,7 +781,7 @@ extension HelpCatalog {
                     .bullet(String(localized: "**caddy**: web server, certificates, configuration errors.")),
                     .bullet(String(localized: "**database**: MySQL or MariaDB.")),
                     .bullet(String(localized: "**php-X.Y-errors**: PHP errors of your projects. **php-X.Y** and **php-X.Y-fpm**: output of the PHP-FPM process.")),
-                    .bullet(String(localized: "**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**: the respective component.")),
+                    .bullet(String(localized: "**apache**, **apache-error**, **mailpit**, **bonjour**, **wpress-import**, **wordpress-install**: the respective component.")),
                     .paragraph(String(localized: "“Refresh” reloads the list and content. “Clear” empties the selected log, “Clear All” all logs – this is safe while the services are running. “Show in Finder” opens the logs folder.")),
                 ],
                 related: [.logLimit, .serviceStatus, .displayErrors, .internalsLogs]),

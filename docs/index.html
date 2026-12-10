@@ -676,7 +676,7 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
                 <tr><td class="mono host">cdn.mysql.com</td><td>MySQL 8.4 LTS builds and their official <code>.md5</code> checksums</td></tr>
                 <tr><td class="mono host">formulae.brew.sh</td><td>Latest MySQL 8.4 version number (<code>mysql@8.4</code>)</td></tr>
                 <tr><td class="mono host">api.github.com · github.com</td><td>Adminer release lookup and download, verified via SHA-256</td></tr>
-                <tr><td class="mono host">wordpress.org</td><td>WordPress core, when you import a <code>.wpress</code> backup</td></tr>
+                <tr><td class="mono host">wordpress.org</td><td>WordPress core, when you import a <code>.wpress</code> backup or install a new WordPress site; for German, the language pack</td></tr>
               </tbody>
             </table>
           </div>
@@ -753,18 +753,19 @@ caddy run --config "$H/Caddyfile" --adapter caddyfile
             <ul class="spec">
               <li>Caddy doesn’t read <code>.htaccess</code>, so Hafen rebuilds the WordPress rewrite rules in the Caddyfile.</li>
               <li>Multisite, subdirectory and subdomain. Network domains are read from <code>wp_blogs</code>/<code>wp_site</code> and added to Caddy and <code>/etc/hosts</code>.</li>
-              <li>Import <code>.wpress</code> backups (All-in-One WP Migration) straight into a new project.</li>
+              <li>New project from a <code>.wpress</code> backup (All-in-One WP Migration) — addresses and paths rewritten for the local domain.</li>
+              <li>Or start fresh: Hafen installs the latest WordPress and runs its installer — admin account, language and pretty permalinks included.</li>
             </ul>
           </div>
           <figure class="shot" data-shot="wordpress">
             <div class="plate">
               <div class="shot-frame">
-                <img class="shot-light" src="screenshots/wordpress-light.png" width="1360" height="830" loading="lazy" alt="Importing a .wpress backup into a new project, light appearance." onerror="this.closest('.shot').classList.add('no-light')">
-                <img class="shot-dark" src="screenshots/wordpress-dark.png" width="1360" height="830" loading="lazy" alt="Importing a .wpress backup into a new project, dark appearance." onerror="this.closest('.shot').classList.add('no-dark')">
+                <img class="shot-light" src="screenshots/wordpress-light.png" width="1360" height="830" loading="lazy" alt="Creating a new project from a .wpress backup, light appearance." onerror="this.closest('.shot').classList.add('no-light')">
+                <img class="shot-dark" src="screenshots/wordpress-dark.png" width="1360" height="830" loading="lazy" alt="Creating a new project from a .wpress backup, dark appearance." onerror="this.closest('.shot').classList.add('no-dark')">
                 <div class="shot-ph" aria-hidden="true"></div>
               </div>
             </div>
-            <figcaption class="mono"><span class="fig-n">Fig. 3</span> WordPress — <code>.wpress</code> import into a new project.</figcaption>
+            <figcaption class="mono"><span class="fig-n">Fig. 3</span> WordPress — new project from a <code>.wpress</code> backup or a fresh install.</figcaption>
           </figure>
         </article>
 
