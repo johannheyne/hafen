@@ -293,6 +293,7 @@ extension ContentView {
                 .tag(SidebarItem.overview)
                 .sidebarSelectionBackground(isSelected: selection == nil, emphasized: sidebarEmphasized)
                 .help("Show the overview (or press Esc in the list)")
+                .contextMenu { SidebarDisplayMenu() }
             ForEach(groups.filter { ProjectRules.parentGroup($0) == nil }, id: \.self) { group in
                 let isOpen = expanded(group)
                 Section {
@@ -333,6 +334,7 @@ extension ContentView {
                     }
                     .dropDestination(for: String.self) { items, _ in dropOnUngrouped(items) }
                     .help("Drag projects or folders here to move them to the top level")
+                    .contextMenu { SidebarDisplayMenu() }
                 }
                 .collapsible(false)
             }
@@ -427,6 +429,8 @@ extension ContentView {
             engine.dissolveGroup(group)
             remapCollapsed { $0 == group ? nil : ProjectRules.groupAfterDissolving($0, group) }
         }
+        Divider()
+        SidebarDisplayMenu()
     }
 
     /// Schlüssel für den Auf-/Zuklapp-Zustand von „Ohne Ordner“ (kein gültiger Ordnername).
@@ -524,6 +528,8 @@ extension ContentView {
         }
         Divider()
         Button("Edit…") { editor = .edit(project) }
+        Divider()
+        SidebarDisplayMenu()
     }
 
     /// Abgelegte Projekte bzw. Ordner in einen Ordner verschieben (nil = oberste Ebene / ohne Ordner).
@@ -731,8 +737,33 @@ private struct InsertionLine: View {
     }
 }
 
+/// Schlüssel der Listenanzeige, gemeinsam für Menü und Zeile.
+enum SidebarDisplay {
+    static let statusDotKey = "sidebarShowsStatusDot"
+    static let serverKey = "sidebarShowsServer"
+    static let phpVersionKey = "sidebarShowsPHPVersion"
+}
+
+/// Untermenü, das Statuspunkt, Webserver und PHP-Version in der Projektliste ein- und ausblendet.
+struct SidebarDisplayMenu: View {
+    @AppStorage(SidebarDisplay.statusDotKey) private var showsStatusDot = true
+    @AppStorage(SidebarDisplay.serverKey) private var showsServer = true
+    @AppStorage(SidebarDisplay.phpVersionKey) private var showsPHPVersion = true
+
+    var body: some View {
+        Menu("Show in List") {
+            Toggle("Status dot", isOn: $showsStatusDot)
+            Toggle("Web server", isOn: $showsServer)
+            Toggle("PHP version", isOn: $showsPHPVersion)
+        }
+    }
+}
+
 struct ProjectRow: View {
     @EnvironmentObject var engine: Engine
+    @AppStorage(SidebarDisplay.statusDotKey) private var showsStatusDot = true
+    @AppStorage(SidebarDisplay.serverKey) private var showsServer = true
+    @AppStorage(SidebarDisplay.phpVersionKey) private var showsPHPVersion = true
     let project: Project
     var chevronSlot = false
 
@@ -746,8 +777,10 @@ struct ProjectRow: View {
         HStack(spacing: 10) {
             HStack(alignment: .top, spacing: ContentView.slotSpacing) {
                 if chevronSlot { Color.clear.frame(width: ContentView.iconSlot, height: 1) }
-                Circle().fill(statusColor).frame(width: 11, height: 11)
-                    .frame(width: ContentView.iconSlot, height: 17) // Höhe der ersten Textzeile
+                if showsStatusDot {
+                    Circle().fill(statusColor).frame(width: 11, height: 11)
+                        .frame(width: ContentView.iconSlot, height: 17) // Höhe der ersten Textzeile
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(project.name).fontWeight(.medium)
                     Text(project.primaryDomain).font(.appCaption).foregroundStyle(.secondary)
@@ -757,14 +790,18 @@ struct ProjectRow: View {
             if project.enabled {
                 StartWithAllBadge(included: engine.settings.startsWithAll(project), subject: String(localized: "This project"))
             }
-            Text(verbatim: project.backend.displayName)
-                .font(.appCaption2)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(.quaternary, in: Capsule())
-            Text("PHP \(engine.phpDisplayVersion(project.phpVersion))")
-                .font(.appCaption2.monospacedDigit())
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(.quaternary, in: Capsule())
+            if showsServer {
+                Text(verbatim: project.backend.displayName)
+                    .font(.appCaption2)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(.quaternary, in: Capsule())
+            }
+            if showsPHPVersion {
+                Text("PHP \(engine.phpDisplayVersion(project.phpVersion))")
+                    .font(.appCaption2.monospacedDigit())
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(.quaternary, in: Capsule())
+            }
         }
         .opacity(project.enabled ? 1 : 0.55)
         .padding(.vertical, 2)

@@ -1225,3 +1225,6 @@
 "Settings including database credentials and backups made when removing a project are stored in the project folder. Turn off if Hafen shouldn’t write into project folders – backups then go to Hafen’s data folder. Existing .hafen folders are left untouched." = "Einstellungen samt Datenbank-Zugangsdaten und Sicherungen beim Entfernen eines Projekts werden im Projektordner gespeichert. Schalte das aus, wenn Hafen nichts in Projektordner schreiben soll – Sicherungen landen dann im Datenordner von Hafen. Vorhandene .hafen-Ordner bleiben unangetastet.";
 "Database backup saved to %@\n" = "Datenbank-Sicherung gespeichert unter %@\n";
 "The project files in the folder are always kept. A backup of the database is saved in Hafen’s data folder (Application Support/Hafen/backups)." = "Die Projektdateien im Ordner bleiben in jedem Fall erhalten. Eine Sicherung der Datenbank wird im Datenordner von Hafen abgelegt (Application Support/Hafen/backups).";
+"Show in List" = "In der Liste anzeigen";
+"Status dot" = "Statuspunkt";
+"“Show in List” in the context menu hides or shows the status dot, the web server and the PHP version for all projects." = "„In der Liste anzeigen“ im Kontextmenü blendet den Statuspunkt, den Webserver und die PHP-Version für alle Projekte aus oder ein.";

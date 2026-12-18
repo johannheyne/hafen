@@ -168,6 +168,7 @@ extension HelpCatalog {
                     .paragraph(String(localized: "“Search projects” looks at name, domains, folder path, list folder, PHP version, web server and database name. With several words, all of them must match. The “+” button next to the search field creates a new project.")),
                     .heading(String(localized: "Right-click")),
                     .paragraph(String(localized: "The context menu of a project starts or stops it, sets “On Start All”, moves it to a folder and opens the editor. The context menu of a folder offers the same for all its projects, plus rename, move and dissolve.")),
+                    .paragraph(String(localized: "“Show in List” in the context menu hides or shows the status dot, the web server and the PHP version for all projects.")),
                     .heading(String(localized: "Overview")),
                     .paragraph(String(localized: "“Overview” at the top of the list shows the start page with the Hafen version and the most important actions: new project, databases, mail, logs and Setup. They work exactly like the buttons in the toolbar.")),
                     .paragraph(String(localized: "To return to the overview, click “Overview”, press Esc in the list or Command-click the selected project. Hafen remembers the selected project – or the overview – and restores it at the next start.")),
