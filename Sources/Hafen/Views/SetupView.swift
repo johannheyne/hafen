@@ -317,6 +317,7 @@ struct SetupView: View {
                 if engine.updates.count > 1 {
                     Button("Update All (\(engine.updates.count))") { Task { await engine.applyAllUpdates() } }
                         .disabled(engine.busy != nil || engine.checkingUpdates)
+                        .fixedSize()
                 }
                 Button("Check for Updates") {
                     Task {
@@ -326,12 +327,17 @@ struct SetupView: View {
                 }
                 .disabled(engine.busy != nil || engine.checkingUpdates || !Brew.isInstalled)
                 .help("Checks installed components and looks online for new versions (Homebrew, MySQL, Adminer)")
+                .fixedSize()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
                     .disabled(engine.setupTask != nil)
+                    .fixedSize()
             }
             .padding(20)
         }
-        .frame(width: 600, height: 680)
+        .frame(width: 720, height: 680)
+        // Hintergrund auch hinter dem Footer setzen, sonst zeigt er im Dark-Slate-Theme die Standardfarbe des Sheets
+        // (das Form oben deckt nur seinen eigenen Bereich ab).
+        .themedContentBackground()
         .overlay { if let task = engine.setupTask { SetupProgressOverlay(task: task) } }
         .sheet(isPresented: $showOrphans) { OrphanDatabasesView().environmentObject(engine).appStyle() }
         .sheet(isPresented: $showBrewInstall) { HomebrewInstallSheet().environmentObject(engine).appStyle() }
