@@ -120,9 +120,12 @@ extension Engine {
                 await refreshEnvironment()
                 try await restartAfterBrewUpgrade(id: update.id)
             case .mysql(let dist):
+                // Erst laden, prüfen und entpacken (eigener Ordner je Version) – der alte Server läuft solange weiter
+                // und bleibt bei einem Fehler unberührt. Danach nur kurz für den Wechsel stoppen.
+                try await dist.install { [weak self] in self?.busy = $0 }
+                busy = label
                 let running = processes.isRunning(MySQLService.processName)
                 if running { await processes.stop(MySQLService.processName) }
-                try await dist.install { [weak self] in self?.busy = $0 }
                 await refreshEnvironment()
                 // Neuen Server einmal starten: mysqld aktualisiert dabei die Systemtabellen.
                 if database == .mysql, DatabaseServer.mysql.isInitialized {
