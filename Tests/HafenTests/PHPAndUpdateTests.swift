@@ -72,3 +72,110 @@ final class BrewReceiptTests: XCTestCase {
         XCTAssertNil(Brew.stableVersion(fromInfoJSON: "nope"))
     }
 }
+
+@MainActor
+final class UpdateScheduleTests: XCTestCase {
+    private func calendar(_ zone: String = "Europe/Berlin") -> Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: zone)!
+        return c
+    }
+
+    private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0, cal: Calendar? = nil) -> Date {
+        let c = cal ?? calendar()
+        return c.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+    }
+
+    private func due(now: Date, last: Date? = nil, minute: Int = 720, notBefore: Date? = nil,
+                     failed: Date? = nil, cal: Calendar? = nil) -> Bool {
+        Engine.isUpdateCheckDue(now: now, lastCheck: last, minute: minute, notBefore: notBefore,
+                                lastFailedAttempt: failed, calendar: cal ?? calendar())
+    }
+
+    func testBeforeSlotTodayYesterdayCheckedIsNotDue() {
+        XCTAssertFalse(due(now: date(2026, 3, 10, 11, 59), last: date(2026, 3, 9, 12, 5)))
+    }
+
+    func testAfterSlotTodayNotYetCheckedIsDue() {
+        XCTAssertTrue(due(now: date(2026, 3, 10, 12, 0), last: date(2026, 3, 9, 12, 5)))
+        XCTAssertTrue(due(now: date(2026, 3, 10, 15), last: date(2026, 3, 9, 12, 5)))
+    }
+
+    func testAlreadyCheckedTodayIsNotDue() {
+        XCTAssertFalse(due(now: date(2026, 3, 10, 15), last: date(2026, 3, 10, 12, 30)))
+        XCTAssertFalse(due(now: date(2026, 3, 10, 15), last: date(2026, 3, 10, 12, 0)))
+    }
+
+    func testNilLastCheckIsDue() {
+        XCTAssertTrue(due(now: date(2026, 3, 10, 8)))   // Termin von gestern
+    }
+
+    func testFutureLastCheckCountsAsNoCheck() {
+        XCTAssertTrue(due(now: date(2026, 3, 10, 15), last: date(2026, 3, 20, 9)))
+    }
+
+    func testMissedSlotYesterdayIsMadeUp() {
+        // Heute vor dem Termin, gestern nach dem Termin nicht geprüft.
+        XCTAssertTrue(due(now: date(2026, 3, 10, 9), last: date(2026, 3, 9, 11, 0)))
+        XCTAssertFalse(due(now: date(2026, 3, 10, 9), last: date(2026, 3, 9, 13, 0)))
+    }
+
+    func testNotBefore() {
+        let now = date(2026, 3, 10, 15)
+        // Einstellung nach dem Termin geändert: kein sofortiger Check.
+        XCTAssertFalse(due(now: now, last: nil, notBefore: date(2026, 3, 10, 14)))
+        // Änderung vor dem Termin: normaler Check.
+        XCTAssertTrue(due(now: now, last: nil, notBefore: date(2026, 3, 10, 11)))
+        // Am nächsten Tag zum Termin wieder fällig.
+        XCTAssertTrue(due(now: date(2026, 3, 11, 12), last: date(2026, 3, 10, 13), notBefore: date(2026, 3, 10, 14)))
+    }
+
+    func testFailedAttemptBackoff() {
+        let now = date(2026, 3, 10, 15)
+        XCTAssertFalse(due(now: now, failed: now.addingTimeInterval(-59 * 60)))
+        XCTAssertTrue(due(now: now, failed: now.addingTimeInterval(-60 * 60)))
+        XCTAssertTrue(due(now: now, failed: now.addingTimeInterval(-3 * 3600)))
+    }
+
+    func testDSTChangeDays() {
+        let cal = calendar()
+        // 29.03.2026: Umstellung auf Sommerzeit (02:00 → 03:00), der Tag hat 23 Stunden.
+        let slot = Engine.lastScheduledUpdateCheck(now: date(2026, 3, 29, 13), minute: 720, calendar: cal)
+        XCTAssertEqual(slot, date(2026, 3, 29, 12))
+        XCTAssertFalse(due(now: date(2026, 3, 29, 13), last: date(2026, 3, 29, 12, 1)))
+        XCTAssertTrue(due(now: date(2026, 3, 29, 12, 0), last: date(2026, 3, 28, 12, 1)))
+        // Vor dem Termin am Umstellungstag zählt der Termin des Vortags.
+        XCTAssertEqual(Engine.lastScheduledUpdateCheck(now: date(2026, 3, 29, 9), minute: 720, calendar: cal),
+                       date(2026, 3, 28, 12))
+        // 25.10.2026: Rückstellung, Tag hat 25 Stunden.
+        XCTAssertEqual(Engine.lastScheduledUpdateCheck(now: date(2026, 10, 25, 13), minute: 720, calendar: cal),
+                       date(2026, 10, 25, 12))
+        XCTAssertEqual(Engine.lastScheduledUpdateCheck(now: date(2026, 10, 25, 9), minute: 720, calendar: cal),
+                       date(2026, 10, 24, 12))
+        // Termin in der Nacht der Umstellung (02:30 existiert am 29.03. nicht) liefert dennoch einen Termin.
+        XCTAssertNotNil(Engine.lastScheduledUpdateCheck(now: date(2026, 3, 29, 12), minute: 150, calendar: cal))
+    }
+
+    func testInvalidMinuteFallsBackToDefault() {
+        XCTAssertEqual(Engine.lastScheduledUpdateCheck(now: date(2026, 3, 10, 15), minute: 5000, calendar: calendar()),
+                       date(2026, 3, 10, 12))
+    }
+
+    func testSettingsDefaultMissingInvalidRoundTrip() throws {
+        XCTAssertEqual(AppSettings().updateCheckMinute, 720)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).updateCheckMinute, 720)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"updateCheckMinute":1440}"#.utf8)).updateCheckMinute, 720)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"updateCheckMinute":-1}"#.utf8)).updateCheckMinute, 720)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"updateCheckMinute":0}"#.utf8)).updateCheckMinute, 0)
+        var s = AppSettings()
+        s.updateCheckMinute = 1439
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s)).updateCheckMinute, 1439)
+    }
+
+    func testMinuteDateConversion() {
+        let cal = calendar()
+        let d = SetupView.date(forMinute: 495, calendar: cal, now: date(2026, 3, 10, 22))
+        XCTAssertEqual(d, date(2026, 3, 10, 8, 15))
+        XCTAssertEqual(SetupView.minute(of: d, calendar: cal), 495)
+    }
+}

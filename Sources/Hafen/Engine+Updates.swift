@@ -3,8 +3,42 @@ import Foundation
 extension Engine {
     // MARK: Updates
 
+    /// Letzter planmäßiger Prüftermin (`minute` Minuten nach Mitternacht) vor oder zum Zeitpunkt `now`:
+    /// heute, solange er nicht in der Zukunft liegt, sonst gestern. Kalenderrechnung, daher auch an Zeitumstellungstagen korrekt.
+    static func lastScheduledUpdateCheck(now: Date, minute: Int, calendar: Calendar) -> Date? {
+        let minute = (0..<1440).contains(minute) ? minute : AppSettings.defaultUpdateCheckMinute
+        let today = calendar.startOfDay(for: now)
+        for offset in [0, -1] {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let slot = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day,
+                                         matchingPolicy: .nextTime) else { continue }
+            if slot <= now { return slot }
+        }
+        return nil
+    }
+
+    /// Ist die tägliche Prüfung fällig? Ja, wenn der letzte Termin erreicht ist, seither weder geprüft noch die
+    /// Uhrzeit geändert wurde und der letzte Fehlversuch mindestens 1 h zurückliegt. Ein Zeitpunkt in der Zukunft
+    /// (Uhr umgestellt) zählt als „nie geprüft“. Verpasste Termine (Schlaf, App geschlossen) werden so nachgeholt.
+    static func isUpdateCheckDue(now: Date, lastCheck: Date?, minute: Int, notBefore: Date?,
+                                 lastFailedAttempt: Date?, calendar: Calendar = .current) -> Bool {
+        guard let slot = lastScheduledUpdateCheck(now: now, minute: minute, calendar: calendar) else { return false }
+        if let lastCheck, lastCheck <= now, lastCheck >= slot { return false }
+        if let notBefore, notBefore >= slot { return false }
+        if let failed = lastFailedAttempt, failed <= now, now.timeIntervalSince(failed) < 3600 { return false }
+        return true
+    }
+
+    /// Eine Runde der Zeitplanprüfung: führt die stille Prüfung aus, wenn sie fällig ist.
+    func runScheduledUpdateCheckIfDue() async {
+        guard Brew.isInstalled, !quitting,
+              Self.isUpdateCheckDue(now: Date(), lastCheck: lastUpdateCheck, minute: settings.updateCheckMinute,
+                                    notBefore: updateScheduleChangedAt, lastFailedAttempt: lastFailedUpdateCheck) else { return }
+        await checkForUpdatesAndInstall(silent: true)
+    }
+
     /// Sucht online nach Updates für alle installierten Komponenten.
-    /// `silent`: automatische Prüfung beim Start – ohne Log, Fortschrittsanzeige und Fehlermeldung.
+    /// `silent`: automatische tägliche Prüfung – ohne Log, Fortschrittsanzeige und Fehlermeldung.
     /// Rückgabe: `true`, wenn die Prüfung gelaufen ist, `false`, wenn sie gar nicht erst startete.
     @discardableResult
     func checkForUpdates(silent: Bool = false) async -> Bool {
@@ -19,7 +53,14 @@ extension Engine {
         if !silent { output = { [weak self] (text: String) in self?.log(text) } }
         var found: [ComponentUpdate] = []
         var problems: [String] = []
-        do { found += try await UpdateService.checkBrew(log: output) } catch { problems.append(error.localizedDescription) }
+        do { found += try await UpdateService.checkBrew(log: output) } catch {
+            if silent {
+                // Meist offline (z. B. kurz nach dem Aufwachen): bisherigen Stand behalten, später erneut versuchen.
+                lastFailedUpdateCheck = Date()
+                return false
+            }
+            problems.append(error.localizedDescription)
+        }
         do { if let u = try await UpdateService.checkMySQL() { found.append(u) } }
         catch { problems.append(String(localized: "MySQL: \(error.localizedDescription)")) }
         do { if let u = try await UpdateService.checkAdminer() { found.append(u) } }
@@ -28,6 +69,7 @@ extension Engine {
         await refreshEnvironment()   // neue PHP-Versionen aus dem aktualisierten Tap
         updates = found.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         lastUpdateCheck = Date()
+        lastFailedUpdateCheck = nil
         UpdateService.saveCache(.init(checkedAt: lastUpdateCheck!, updates: updates))
         if !silent {
             log(found.isEmpty ? String(localized: "\n✓ All components are up to date.\n\n")

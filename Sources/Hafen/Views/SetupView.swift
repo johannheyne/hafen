@@ -14,6 +14,17 @@ struct SetupView: View {
     /// Fehlt Homebrew, wird der Installationsdialog nur beim ersten Öffnen der Einrichtung automatisch gezeigt.
     private static var offeredBrewInstall = false
 
+    /// Uhrzeit (Minuten nach Mitternacht) als Datum von heute – für den DatePicker.
+    static func date(forMinute minute: Int, calendar: Calendar = .current, now: Date = Date()) -> Date {
+        calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: now) ?? now
+    }
+
+    /// Minuten nach Mitternacht (Ortszeit) des gewählten Datums.
+    static func minute(of date: Date, calendar: Calendar = .current) -> Int {
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        return (c.hour ?? 12) * 60 + (c.minute ?? 0)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Form {
@@ -92,6 +103,16 @@ struct SetupView: View {
                         get: { engine.settings.autoStartServers },
                         set: { engine.settings.autoStartServers = $0; engine.saveSettings() }))
                         .infoButton(.autoStart)
+                    DatePicker("Check for updates daily at", selection: Binding(
+                        get: { Self.date(forMinute: engine.settings.updateCheckMinute) },
+                        set: {
+                            engine.settings.updateCheckMinute = Self.minute(of: $0)
+                            engine.updateScheduleChangedAt = Date()
+                            engine.saveSettings()
+                        }), displayedComponents: .hourAndMinute)
+                        .infoButton(.updates)
+                    Text("If Hafen is closed or the Mac is asleep at that time, the check is made up for later.")
+                        .font(.appCaption).foregroundStyle(.secondary)
                     Toggle("Install updates automatically after checking", isOn: Binding(
                         get: { engine.settings.autoInstallUpdates },
                         set: { engine.settings.autoInstallUpdates = $0; engine.saveSettings() }))

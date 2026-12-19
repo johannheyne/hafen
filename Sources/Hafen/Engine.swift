@@ -45,6 +45,11 @@ final class Engine: ObservableObject {
     /// Gefundene Updates (überdauern App-Neustarts über `updates.json`).
     @Published var updates: [ComponentUpdate] = []
     @Published var lastUpdateCheck: Date?
+    /// Zeitpunkt, zu dem der Nutzer die Uhrzeit der täglichen Prüfung zuletzt geändert hat (nur zur Laufzeit):
+    /// ein Termin, der davor lag, löst keine Prüfung mehr aus.
+    var updateScheduleChangedAt: Date?
+    /// Zeitpunkt der letzten fehlgeschlagenen automatischen Prüfung (nur zur Laufzeit; Wiederholung frühestens nach 1 h).
+    var lastFailedUpdateCheck: Date?
     @Published var checkingUpdates = false
     /// Datenbanken auf dem Server ohne zugehöriges Projekt (wird bei Bedarf geladen).
     @Published var orphanDatabases: [OrphanDatabase] = []
@@ -108,12 +113,16 @@ final class Engine: ObservableObject {
             guard let self else { return }
             Task { await self.networkChanged(to: id) }
         }
-        let checkUpdates = Brew.isInstalled && Date().timeIntervalSince(lastUpdateCheck ?? .distantPast) > 24 * 3600
-        Task {
-            await refreshEnvironment()
-            if settings.autoStartServers && setupComplete { await startAll(automatic: true) }
-            // Automatische Prüfung höchstens einmal pro Tag.
-            if checkUpdates { await checkForUpdatesAndInstall(silent: true) }
+        Task { [weak self] in
+            await self?.refreshEnvironment()
+            if let self, self.settings.autoStartServers && self.setupComplete { await self.startAll(automatic: true) }
+            // Tägliche Prüfung zur eingestellten Uhrzeit; verpasste Termine werden nachgeholt.
+            // Die Engine wird in jedem Durchlauf neu bezogen und nicht über den Schlaf hinweg gehalten.
+            while !Task.isCancelled {
+                guard self != nil else { return }
+                await self?.runScheduledUpdateCheckIfDue()
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+            }
         }
     }
 

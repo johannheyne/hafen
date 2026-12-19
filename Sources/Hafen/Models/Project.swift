@@ -208,6 +208,10 @@ struct AppSettings: Codable, Hashable {
     var autoStartServers = false
     /// Verfügbare Updates nach der Prüfung automatisch nacheinander installieren.
     var autoInstallUpdates = false
+    /// Uhrzeit der täglichen Update-Prüfung bei laufender App, in Minuten nach Mitternacht (Ortszeit).
+    /// Standard: 12:00. Werte außerhalb von 0..<1440 fallen auf den Standard zurück.
+    var updateCheckMinute = AppSettings.defaultUpdateCheckMinute
+    static let defaultUpdateCheckMinute = 720
     /// Grundeinstellung für „Alle Server starten“: true = alle Projekte (außer ausgeschlossenen),
     /// false = nur ausdrücklich ausgewählte Projekte und Ordner.
     var startAllByDefault = true
@@ -245,6 +249,8 @@ struct AppSettings: Codable, Hashable {
         logLimitMB = try c.decodeIfPresent(Int.self, forKey: .logLimitMB) ?? defaults.logLimitMB
         autoStartServers = try c.decodeIfPresent(Bool.self, forKey: .autoStartServers) ?? defaults.autoStartServers
         autoInstallUpdates = try c.decodeIfPresent(Bool.self, forKey: .autoInstallUpdates) ?? defaults.autoInstallUpdates
+        let minute = try c.decodeIfPresent(Int.self, forKey: .updateCheckMinute) ?? defaults.updateCheckMinute
+        updateCheckMinute = (0..<1440).contains(minute) ? minute : defaults.updateCheckMinute
         startAllByDefault = try c.decodeIfPresent(Bool.self, forKey: .startAllByDefault) ?? defaults.startAllByDefault
         groupStartWithAll = try c.decodeIfPresent([String: Bool].self, forKey: .groupStartWithAll) ?? defaults.groupStartWithAll
         groupOrder = try c.decodeIfPresent([String].self, forKey: .groupOrder) ?? defaults.groupOrder
