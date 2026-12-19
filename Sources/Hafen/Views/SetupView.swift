@@ -92,6 +92,16 @@ struct SetupView: View {
                         get: { engine.settings.autoStartServers },
                         set: { engine.settings.autoStartServers = $0; engine.saveSettings() }))
                         .infoButton(.autoStart)
+                    Toggle("Install updates automatically after checking", isOn: Binding(
+                        get: { engine.settings.autoInstallUpdates },
+                        set: { engine.settings.autoInstallUpdates = $0; engine.saveSettings() }))
+                        .infoButton(.updates)
+                    Text("Available updates are installed one after another. Running services are restarted briefly.")
+                        .font(.appCaption).foregroundStyle(.secondary)
+                    if PHPService.compilesFromSource {
+                        Text("On this Intel Mac, PHP updates are compiled – approx. 20–40 min at high CPU load.")
+                            .font(.appCaption).foregroundStyle(.secondary)
+                    }
                     Picker("“Start All Servers” starts", selection: Binding(
                         get: { engine.settings.startAllByDefault },
                         set: { engine.settings.startAllByDefault = $0; engine.saveSettings() })) {
@@ -322,7 +332,7 @@ struct SetupView: View {
                 Button("Check for Updates") {
                     Task {
                         await engine.refreshEnvironment()
-                        await engine.checkForUpdates()
+                        await engine.checkForUpdatesAndInstall()
                     }
                 }
                 .disabled(engine.busy != nil || engine.checkingUpdates || !Brew.isInstalled)

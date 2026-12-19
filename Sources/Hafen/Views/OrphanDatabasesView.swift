@@ -60,6 +60,8 @@ struct OrphanDatabasesView: View {
             .padding(20)
         }
         .frame(width: 560, height: 460)
+        // Hintergrund auch hinter dem Footer setzen (das Form deckt nur seinen eigenen Bereich ab).
+        .themedContentBackground()
         .task { await engine.loadOrphanDatabases() }
         .sheet(isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } })) {
             ConfirmSheet(

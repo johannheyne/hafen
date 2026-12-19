@@ -218,6 +218,8 @@ struct ProjectEditorSheet: View {
             .padding(20)
         }
         .frame(width: 540)
+        // Hintergrund auch hinter dem Footer setzen (das Form deckt nur seinen eigenen Bereich ab).
+        .themedContentBackground()
         .onAppear(perform: load)
         .onChange(of: documentRoot) { detectWordPress(); updateDumpCandidates(); loadProjectConfig() }
         .onChange(of: engine.orphanDatabases) { preferExistingConfigDatabase() }

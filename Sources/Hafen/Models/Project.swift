@@ -206,6 +206,8 @@ struct AppSettings: Codable, Hashable {
     var logLimitMB = 5
     /// Server beim Start der App automatisch starten.
     var autoStartServers = false
+    /// Verfügbare Updates nach der Prüfung automatisch nacheinander installieren.
+    var autoInstallUpdates = false
     /// Grundeinstellung für „Alle Server starten“: true = alle Projekte (außer ausgeschlossenen),
     /// false = nur ausdrücklich ausgewählte Projekte und Ordner.
     var startAllByDefault = true
@@ -242,6 +244,7 @@ struct AppSettings: Codable, Hashable {
         mailpitEnabled = try c.decodeIfPresent(Bool.self, forKey: .mailpitEnabled) ?? defaults.mailpitEnabled
         logLimitMB = try c.decodeIfPresent(Int.self, forKey: .logLimitMB) ?? defaults.logLimitMB
         autoStartServers = try c.decodeIfPresent(Bool.self, forKey: .autoStartServers) ?? defaults.autoStartServers
+        autoInstallUpdates = try c.decodeIfPresent(Bool.self, forKey: .autoInstallUpdates) ?? defaults.autoInstallUpdates
         startAllByDefault = try c.decodeIfPresent(Bool.self, forKey: .startAllByDefault) ?? defaults.startAllByDefault
         groupStartWithAll = try c.decodeIfPresent([String: Bool].self, forKey: .groupStartWithAll) ?? defaults.groupStartWithAll
         groupOrder = try c.decodeIfPresent([String].self, forKey: .groupOrder) ?? defaults.groupOrder

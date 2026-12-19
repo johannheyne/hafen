@@ -113,7 +113,7 @@ final class Engine: ObservableObject {
             await refreshEnvironment()
             if settings.autoStartServers && setupComplete { await startAll(automatic: true) }
             // Automatische Prüfung höchstens einmal pro Tag.
-            if checkUpdates { await checkForUpdates(silent: true) }
+            if checkUpdates { await checkForUpdatesAndInstall(silent: true) }
         }
     }
 

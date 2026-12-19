@@ -5,8 +5,10 @@ extension Engine {
 
     /// Sucht online nach Updates für alle installierten Komponenten.
     /// `silent`: automatische Prüfung beim Start – ohne Log, Fortschrittsanzeige und Fehlermeldung.
-    func checkForUpdates(silent: Bool = false) async {
-        guard !checkingUpdates, busy == nil || !silent else { return }
+    /// Rückgabe: `true`, wenn die Prüfung gelaufen ist, `false`, wenn sie gar nicht erst startete.
+    @discardableResult
+    func checkForUpdates(silent: Bool = false) async -> Bool {
+        guard !checkingUpdates, busy == nil || !silent else { return false }
         checkingUpdates = true
         if !silent { busy = String(localized: "Checking for updates …") }
         defer {
@@ -32,6 +34,22 @@ extension Engine {
                               : String(localized: "\n↑ Updates available: \(found.map { "\($0.title) \($0.installed) → \($0.available)" }.joined(separator: ", "))\n\n"))
             if !problems.isEmpty { errorMessage = String(localized: "Update check incomplete:\n") + problems.joined(separator: "\n") }
         }
+        return true
+    }
+
+    /// Entscheidung, ob nach einer Prüfung automatisch installiert wird. Ein unquittierter Fehler
+    /// (`setupTask != nil`) darf nicht überschrieben werden.
+    static func shouldAutoInstall(checkRan: Bool, autoInstall: Bool, hasUpdates: Bool,
+                                  busy: Bool, setupTaskActive: Bool, quitting: Bool) -> Bool {
+        checkRan && autoInstall && hasUpdates && !busy && !setupTaskActive && !quitting
+    }
+
+    /// Prüft auf Updates und installiert sie bei aktivierter Einstellung nacheinander (stoppt beim ersten Fehler).
+    func checkForUpdatesAndInstall(silent: Bool = false) async {
+        let ran = await checkForUpdates(silent: silent)
+        guard Self.shouldAutoInstall(checkRan: ran, autoInstall: settings.autoInstallUpdates, hasUpdates: !updates.isEmpty,
+                                     busy: busy != nil, setupTaskActive: setupTask != nil, quitting: quitting) else { return }
+        await applyAllUpdates()
     }
 
     func applyAllUpdates() async {

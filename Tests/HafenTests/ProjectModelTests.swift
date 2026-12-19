@@ -349,6 +349,7 @@ final class CodableTests: XCTestCase {
         XCTAssertEqual(d.xdebugVersions, [])
         XCTAssertTrue(d.showMenuBarIcon)
         XCTAssertFalse(d.autoStartServers)
+        XCTAssertFalse(d.autoInstallUpdates)
         XCTAssertTrue(d.startAllByDefault)
         XCTAssertEqual(d.groupStartWithAll, [:])
         XCTAssertEqual(d.groupOrder, [])
@@ -456,6 +457,27 @@ final class CodableTests: XCTestCase {
         XCTAssertEqual(s, expected)
     }
 
+    func testAutoInstallUpdatesMissingKeyIsFalse() throws {
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"mysqlPort":3310}"#.utf8))
+        XCTAssertFalse(s.autoInstallUpdates)
+    }
+
+    @MainActor
+    func testShouldAutoInstallDecision() {
+        func decide(ran: Bool = true, on: Bool = true, updates: Bool = true, busy: Bool = false,
+                    task: Bool = false, quitting: Bool = false) -> Bool {
+            Engine.shouldAutoInstall(checkRan: ran, autoInstall: on, hasUpdates: updates,
+                                     busy: busy, setupTaskActive: task, quitting: quitting)
+        }
+        XCTAssertTrue(decide())
+        XCTAssertFalse(decide(ran: false))
+        XCTAssertFalse(decide(on: false))
+        XCTAssertFalse(decide(updates: false))
+        XCTAssertFalse(decide(busy: true))
+        XCTAssertFalse(decide(task: true))
+        XCTAssertFalse(decide(quitting: true))
+    }
+
     func testAppSettingsRoundTrip() throws {
         var s = AppSettings()
         s.mysqlPort = 3310
@@ -463,6 +485,7 @@ final class CodableTests: XCTestCase {
         s.xdebugVersions = ["7.4", "8.4"]
         s.showMenuBarIcon = false
         s.autoStartServers = true
+        s.autoInstallUpdates = true
         s.startAllByDefault = false
         s.groupStartWithAll = ["Kunden": true]
         s.groupOrder = ["Kunden", "Archiv", "Kunden/B"]
